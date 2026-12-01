@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="CelalMesenger — sunucunun bile okuyamadığı uçtan uca şifreli mesajlaşma"
+    />
+    <meta name="theme-color" content="#0b141a" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>CelalMesenger</title>
+    <!-- Tema flaşını (FOUC) önler: Mantine'in localStorage yöneticisiyle
+         ('celal-theme') ve sistem tercihiyle BİREBİR aynı mantık. -->
+    <script>
+      (function () {
+        var scheme = null;
+        try {
+          var stored = localStorage.getItem('celal-theme');
+          if (stored) {
+            var parsed = JSON.parse(stored);
+            var value =
+              typeof parsed === 'string'
+                ? parsed
+                : parsed && typeof parsed.state === 'string'
+                  ? parsed.state
+                  : 'auto';
+            scheme = value === 'auto' || value == null
+              ? window.matchMedia('(prefers-color-scheme: light)').matches
+                ? 'light'
+                : 'dark'
+              : value;
+          }
+        } catch (e) {
+          scheme = null;
+        }
+        if (scheme !== 'light' && scheme !== 'dark') {
+          scheme = window.matchMedia('(prefers-color-scheme: light)').matches
+            ? 'light'
+            : 'dark';
+        }
+        document.documentElement.setAttribute('data-mantine-color-scheme', scheme);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
