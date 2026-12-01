@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CelalMesenger — Uçtan Uca Şifreli Mesajlaşma</title>
+<meta name="description" content="Sunucunun bile okuyamadığı uçtan uca şifreli (E2EE) mesajlaşma. Web, Android ve masaüstü." />
+<link rel="icon" href="../public/icon.svg" type="image/svg+xml" />
+<style>
+  :root{
+    --bg:#0B132B; --surface:#1C2541; --border:#3A506B; --accent:#5BC0BE;
+    --text:#E8ECF5; --muted:#9AA7C7;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.6}
+  a{color:var(--accent);text-decoration:none}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+  header{padding:64px 0 32px;text-align:center}
+  .badge{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:4px 14px;font-size:13px;color:var(--accent);margin-bottom:18px}
+  h1{font-size:42px;letter-spacing:-1px}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--muted);max-width:620px;margin:14px auto 26px;font-size:17px}
+  .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .btn{display:inline-block;padding:12px 22px;border-radius:10px;font-weight:600;border:1px solid var(--border)}
+  .btn.primary{background:var(--accent);color:#0B132B;border-color:var(--accent)}
+  .btn.ghost{background:transparent;color:var(--text)}
+  section{padding:48px 0;border-top:1px solid rgba(58,80,107,.4)}
+  h2{font-size:26px;margin-bottom:20px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px}
+  .card h3{font-size:16px;margin-bottom:8px;color:var(--accent)}
+  .card p{color:var(--muted);font-size:14px}
+  .pal{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .chip{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:13px}
+  .dot{width:14px;height:14px;border-radius:4px;display:inline-block}
+  code{background:rgba(91,192,190,.12);padding:2px 6px;border-radius:6px;font-size:13px}
+  footer{padding:32px 0 48px;text-align:center;color:var(--muted);font-size:13px}
+  .steps{counter-reset:s;text-align:left}
+  .steps li{list-style:none;margin:10px 0;padding-left:44px;position:relative;color:var(--muted)}
+  .steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--surface);border:1px solid var(--border);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="badge">E2EE · X25519 · XChaCha20-Poly1305 · Ed25519</div>
+    <h1>Celal<span>Mesenger</span></h1>
+    <p class="sub">Sunucunun bile okuyamadığı uçtan uca şifreli mesajlaşma.
+    Şifren cihazında kalır; mesajlar yalnızca konuşan iki tarafça çözülür.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/KULLANICI_ADIN/CelalMesenger">GitHub'da görüntüle</a>
+      <a class="btn ghost" href="#kurulum">Kurulum</a>
+    </div>
+  </header>
+
+  <section>
+    <h2>Neden CelalMesenger?</h2>
+    <div class="grid">
+      <div class="card"><h3>🔒 Gerçek uçtan uca şifreleme</h3><p>Argon2id ile şifreden türetilen deterministik anahtarlar, X25519 oturum anahtarları, XChaCha20-Poly1305 şifreleme ve Ed25519 imza. Firestore yalnızca ciphertext tutar.</p></div>
+      <div class="card"><h3>🧬 Güvenlik numarası</h3><p>İki tarafın public key'lerinden üretilen, iki tarafta da birebir aynı fingerprint. Farklı kanaldan karşılaştır, MITM'i imkânsız kıl.</p></div>
+      <div class="card"><h3>✓✓ Okundu bilgisi</h3><p>Tek tık gönderildi, çift mavi tık okundu. Anlık "yazıyor…" göstergesi ve emoji tepkileri dahil.</p></div>
+      <div class="card"><h3>🔔 Anlık bildirimler</h3><p>Uygulama açıkken tarayıcı bildirimi; kapalıyken FCM push. Bildirim içeriği her zaman şifreli-id düzeyinde kalır.</p></div>
+      <div class="card"><h3>💻 Her yerde</h3><p>Web (PWA), Android (TWA/APK) ve Windows / macOS / Linux (PWA kurulum veya Electron sarmalayıcı).</p></div>
+      <div class="card"><h3>🎨 Üç tema</h3><p>Koyu, açık ve doğa renk paletleri + sistem otomatiği. Tüm arayüz palete göre yeniden boyanır.</p></div>
+    </div>
+    <div class="pal">
+      <span class="chip"><i class="dot" style="background:#0B132B;border:1px solid #3A506B"></i><i class="dot" style="background:#1C2541"></i><i class="dot" style="background:#3A506B"></i><i class="dot" style="background:#5BC0BE"></i> Koyu</span>
+      <span class="chip"><i class="dot" style="background:#2F39A9"></i><i class="dot" style="background:#2E6FA0"></i><i class="dot" style="background:#49A4BB"></i><i class="dot" style="background:#15D8B3"></i> Açık</span>
+      <span class="chip"><i class="dot" style="background:#28301C"></i><i class="dot" style="background:#323D25"></i><i class="dot" style="background:#9A7E3B"></i><i class="dot" style="background:#D2CF9A"></i> Doğa</span>
+    </div>
+  </section>
+
+  <section id="kurulum">
+    <h2>Kurulum (5 dakika)</h2>
+    <ol class="steps">
+      <li><code>git clone https://github.com/KULLANICI_ADIN/CelalMesenger.git && cd CelalMesenger</code></li>
+      <li><code>npm ci</code> — bağımlılıkları kur</li>
+      <li><code>cp .env.example .env</code> — Firebase anahtarlarını doldur</li>
+      <li><code>npm run deploy:rules</code> — güvenlik kurallarını yayınla</li>
+      <li><code>npm run build && npm run deploy:hosting</code> — yayına al</li>
+    </ol>
+    <p style="margin-top:14px">Push bildirimleri, Android APK ve masaüstü paketleri için:
+    <a href="https://github.com/KULLANICI_ADIN/CelalMesenger/blob/main/docs/DAGITIM.md">docs/DAGITIM.md</a></p>
+  </section>
+
+  <footer>
+    CelalMesenger · Bu yazılım "eğlence amaçlı" doğdu, ticari kullanımda da ciddiye alınacak bir temel sunar.<br />
+    Üretim öncesi bağımsız güvenlik denetimi önerilir.
+  </footer>
+</div>
+</body>
+</html>
