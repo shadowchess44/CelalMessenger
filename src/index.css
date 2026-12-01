@@ -1,0 +1,23 @@
+/* CelalMesenger — uygulamaya özel minimal stiller. */
+
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bubble-in {
+  animation: bubble-in 160ms ease-out;
+}
+
+/* Mesajlaşma ekranında textarea benzeri davranış için. */
+html,
+body,
+#root {
+  margin: 0;
+}
