@@ -1,9 +1,314 @@
-/* CelalMesenger — uygulamaya özel minimal stiller. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-@keyframes bubble-in {
+/*
+  TEMA DEĞİŞKENLERİ — renkleri değiştirmek için yalnızca bu dosyayı düzenleyin.
+  Renkler RGB kanalları olarak tutulur; saydamlık istendiğinde rgb(var(--x) / 0.1) çalışır.
+  Yön: baskı / okul gazetesi. Kâğıt zemin, mürekkep metin, tek vurgu rengi.
+*/
+
+:root,
+[data-theme="light"] {
+  --bg: 240 235 225; /* kâğıt */
+  --surface: 251 248 241; /* kart / sayfa */
+  --surface-2: 232 225 211; /* ikinci yüzey */
+  --primary: 13 107 92; /* petrol yeşili: tek vurgu */
+  --primary-hover: 9 86 74;
+  --on-primary: 255 255 255;
+  --text: 26 24 20; /* mürekkep */
+  --text-muted: 92 86 74;
+  --border: 206 197 180;
+  --accent: 13 107 92;
+  --danger: 168 48 38;
+  --success: 13 107 92;
+  --radius: 3px;
+  --shadow-float: 0 8px 24px rgb(26 24 20 / 0.14);
+}
+
+[data-theme="dark"] {
+  --bg: 18 19 17;
+  --surface: 26 27 23;
+  --surface-2: 35 36 31;
+  --primary: 94 184 162;
+  --primary-hover: 122 203 183;
+  --on-primary: 10 24 20;
+  --text: 236 232 220;
+  --text-muted: 164 158 143;
+  --border: 52 53 46;
+  --accent: 94 184 162;
+  --danger: 233 112 96;
+  --success: 94 184 162;
+  --radius: 3px;
+  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.45);
+}
+
+[data-theme="nature"] {
+  --bg: 17 24 19;
+  --surface: 24 34 26;
+  --surface-2: 33 46 35;
+  --primary: 143 188 90;
+  --primary-hover: 164 205 112;
+  --on-primary: 18 26 12;
+  --text: 228 234 222;
+  --text-muted: 152 166 147;
+  --border: 48 64 50;
+  --accent: 143 188 90;
+  --danger: 226 112 95;
+  --success: 143 188 90;
+  --radius: 3px;
+  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.45);
+}
+
+[data-theme="gold"] {
+  --bg: 17 15 11;
+  --surface: 25 22 16;
+  --surface-2: 34 30 22;
+  --primary: 214 178 96;
+  --primary-hover: 228 196 122;
+  --on-primary: 26 20 8;
+  --text: 240 234 219;
+  --text-muted: 170 158 132;
+  --border: 52 46 34;
+  --accent: 214 178 96;
+  --danger: 224 98 79;
+  --success: 188 198 106;
+  --radius: 3px;
+  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+
+[data-theme="emerald"] {
+  --bg: 10 20 18;
+  --surface: 15 29 26;
+  --surface-2: 22 40 36;
+  --primary: 45 190 150;
+  --primary-hover: 84 212 176;
+  --on-primary: 6 24 19;
+  --text: 219 238 233;
+  --text-muted: 140 172 164;
+  --border: 30 56 51;
+  --accent: 45 190 150;
+  --danger: 248 113 113;
+  --success: 45 190 150;
+  --radius: 3px;
+  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.45);
+}
+
+[data-theme="copper"] {
+  --bg: 20 15 12;
+  --surface: 28 22 18;
+  --surface-2: 38 30 24;
+  --primary: 214 138 98;
+  --primary-hover: 230 160 122;
+  --on-primary: 28 14 8;
+  --text: 238 226 218;
+  --text-muted: 170 148 133;
+  --border: 54 43 36;
+  --accent: 214 138 98;
+  --danger: 229 100 79;
+  --success: 176 192 116;
+  --radius: 3px;
+  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+
+[data-theme="neon"] {
+  --bg: 11 13 13;
+  --surface: 18 21 20;
+  --surface-2: 26 30 28;
+  --primary: 196 226 72;
+  --primary-hover: 214 238 108;
+  --on-primary: 16 20 6;
+  --text: 232 236 226;
+  --text-muted: 148 156 140;
+  --border: 42 48 44;
+  --accent: 196 226 72;
+  --danger: 255 122 122;
+  --success: 196 226 72;
+  --radius: 3px;
+  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.55);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: rgb(var(--bg));
+  color: rgb(var(--text));
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgb(var(--primary) / 0.28);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--border)) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgb(var(--border));
+  border-radius: 999px;
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--primary));
+  outline-offset: 2px;
+}
+
+@layer components {
+  /* --- Tipografi ölçeği: tek yerde. --- */
+  .t-display {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 4.5vw, 2.25rem);
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    font-weight: 600;
+  }
+  .t-title {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    line-height: 1.2;
+    letter-spacing: -0.005em;
+    font-weight: 600;
+  }
+  .t-section {
+    font-size: 1rem;
+    line-height: 1.3;
+    font-weight: 600;
+  }
+  .t-meta {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgb(var(--text-muted));
+  }
+  .t-small {
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: rgb(var(--text-muted));
+  }
+
+  /* --- Yüzeyler --- */
+  .card {
+    @apply border border-line bg-surface;
+    border-radius: var(--radius);
+  }
+  .rule {
+    @apply border-t border-line;
+  }
+  .stamp {
+    @apply inline-flex items-center gap-1.5 border border-line px-2 py-0.5;
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgb(var(--text-muted));
+  }
+
+  /* --- Form alanları: 44px dokunma hedefi, 16px metin --- */
+  .field {
+    @apply h-11 w-full border border-line bg-surface px-3 text-base text-ink;
+    border-radius: var(--radius);
+    @apply placeholder:text-muted/70;
+  }
+  .field:focus {
+    @apply border-primary outline-none;
+    box-shadow: 0 0 0 2px rgb(var(--primary) / 0.25);
+  }
+  .field:disabled {
+    @apply opacity-60;
+  }
+  textarea.field {
+    @apply h-auto py-2.5 leading-relaxed;
+    resize: none;
+  }
+
+  /* --- Düğmeler: en az 44px yükseklik --- */
+  .btn-primary {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 bg-primary px-4;
+    border-radius: var(--radius);
+    color: rgb(var(--on-primary));
+    font-size: 0.9375rem;
+    font-weight: 600;
+    transition: background-color 120ms ease;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background-color: rgb(var(--primary-hover));
+  }
+  .btn-primary:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+
+  .btn-outline {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 border border-line bg-surface px-4;
+    border-radius: var(--radius);
+    color: rgb(var(--text));
+    font-size: 0.9375rem;
+    font-weight: 500;
+    transition: background-color 120ms ease;
+  }
+  .btn-outline:hover:not(:disabled) {
+    background-color: rgb(var(--surface-2));
+  }
+  .btn-outline:disabled {
+    @apply opacity-50;
+  }
+
+  .btn-ghost {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 px-3;
+    border-radius: var(--radius);
+    color: rgb(var(--text-muted));
+    font-size: 0.9375rem;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background-color: rgb(var(--surface-2));
+    color: rgb(var(--text));
+  }
+
+  .icon-btn {
+    @apply inline-flex h-11 w-11 shrink-0 items-center justify-center;
+    border-radius: var(--radius);
+    color: rgb(var(--text-muted));
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+  .icon-btn:hover {
+    background-color: rgb(var(--surface-2));
+    color: rgb(var(--text));
+  }
+
+  .label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: rgb(var(--text));
+  }
+
+  .section-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: rgb(var(--text));
+  }
+}
+
+@keyframes panel-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -11,13 +316,26 @@
   }
 }
 
-.bubble-in {
-  animation: bubble-in 160ms ease-out;
+.panel-in {
+  animation: panel-in 140ms ease-out both;
 }
 
-/* Mesajlaşma ekranında textarea benzeri davranış için. */
-html,
-body,
-#root {
-  margin: 0;
+.sr-only-focusable:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
