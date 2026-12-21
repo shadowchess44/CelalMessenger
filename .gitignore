@@ -5,3 +5,5 @@ dist
 *.local
 .DS_Store
 /freebuff-sites-build/
+.wrangler/
+celalmessenger.zip
