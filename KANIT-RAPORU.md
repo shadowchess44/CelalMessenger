@@ -23,7 +23,7 @@
 - D1 indeksleri: `cm_audit(timestamp)`, `cm_messages`, `cm_chats`, `cm_friends`, `cm_invites`, `cm_accounts`, `cm_reads`.
 - Yeni Worker `celalmessenger-audit-cleanup` (cron `0 3 * * *`): `cm_audit.audit_logs` tablosunda 90 günden eski kayıtları günlük siler. `/health` ve `/cleanup` uçları doğrulandı (0 kayıt silindi, tümü güncel).
 - `vitest.config.ts`: `passWithNoTests: true` (npm test yeşil).
-- Worker CORS: shadowchess44.github.io ve celalmessenger.web.app için 204 + eşleşen allow-origin doğrulandı; `/api/health` ok. freebuff.site origin şu an 403 (worker ALLOWED_ORIGINS'e eklenmeli).
+- Worker CORS: üç origin (shadowchess44.github.io, celalmessenger.web.app, celalmessenger-2hxlfc-preview.freebuff.site) + freebuff.site → OPTIONS 204, GET /api/health 200. ALLOWED_ORIGINS güncellendi (freebuff.site ve shadowchess44.github.io eklendi).
 
 ### 500 kullanıcı / 4 yıl tahmini
 - D1 okuma: ~1.2M/gün ≈ %24 of 5M/gün limiti. 4 yıl sonunda toplam ~1.75B okuma (limit: 5M/gün × 1460 gün = 7.3B).
@@ -32,14 +32,15 @@
 - Depolama: ~1.8 GB / 5 GB ≈ %36 (4 yıl).
 - İlk patlama yeri: Worker isteği (100k/gün) — %60 ile en yüksek oran. 4 yıl dayanıyor (tahmin).
 
-### Aynalar
-- GitHub Pages: canlı, HTTP 200, yeni bundle `index-D9HA7GUS.js` (workflow run #34 success).
-- Firebase Hosting: canlı, HTTP 200, yeni bundle `index-CJRmtQ12.js` (last-modified 2026-12-21 18:41).
-- freebuff.site: HTTP 522 (erişilemiyor/origin kapalı) — Freebuff Sites üzerinden yeniden yayınlanmalı.
+### Aynalar (son doğrulama 2026-12-21)
+- GitHub Pages: https://shadowchess44.github.io/CelalMessenger/ — HTTP 200, bundle `index-D9HA7GUS.js`.
+- Firebase Hosting: https://celalmessenger.web.app — HTTP 200, bundle `index-CJRmtQ12.js`.
+- freebuff.site: https://celalmessenger-2hxlfc-preview.freebuff.site — HTTP 200, bundle `index-2LSfhj0X.js` (Freebuff Sites ile yeniden yayınlandı).
+- Worker CORS: üç origin (shadowchess44.github.io, celalmessenger.web.app, celalmessenger-2hxlfc-preview.freebuff.site) + freebuff.site → OPTIONS 204, GET /api/health 200. ALLOWED_ORIGINS güncellendi (freebuff.site ve shadowchess44.github.io eklendi).
 
 ### Enes'in kontrol etmesi gerekenler
 1. GitHub Actions → "GitHub Pages yayını" run'ının yeşil olduğunu kontrol et.
 2. https://shadowchess44.github.io/CelalMessenger/ açılıyor mu, yeni bundle yükleniyor mu.
 3. Firebase: repo Settings → Secrets → `FIREBASE_SERVICE_ACCOUNT` ekle; Actions → "firebase-hosting-merge" → Run workflow.
 4. https://celalmessenger.web.app açılıyor mu.
-5. Worker CORS: worker ALLOWED_ORIGINS env'ine `https://freebuff.site` eklenmeli (Cloudflare dashboard).
+5. Worker CORS: worker ALLOWED_ORIGINS env'ine `https://freebuff.site` eklendi (Cloudflare API ile); doğrulandı (OPTIONS 204).
