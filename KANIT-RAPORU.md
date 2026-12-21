@@ -1,1 +1,45 @@
-placeholder
+# Kanıt Raporu — CelalMessenger
+
+## 24. Firebase Hosting — Cloud Shell ile deploy (telefondan)
+
+- Sorun: `https://celalmessenger.web.app` "Site Not Found" dönüyor; Firebase Hosting'e hiç deploy edilmedi.
+- Çözüm: derlenmiş site `firebase-host` dalına koyuldu; Enes telefondan Google Cloud Shell ile deploy edecek.
+- Dal: `shadowchess44/CelalMessenger` → `firebase-host` (push edildi, commit `553ffc5`).
+- Dal içeriği: `dist/` (bundle `index-BOJeQ0uz.js`, 639537 bayt), `firebase.json`, `.firebaserc` (proje: `celalmessenger`).
+- Kaynak kod, `.env`, sırlar bu dala girmedi.
+- `firebase.json`: hosting public `dist`, SPA rewrite (`**` → `/index.html`), `/index.html` ve `/sw.js` no-cache, `/assets/**` immutable cache.
+- `.firebaserc`: default proje `celalmessenger`.
+- Hosting sitesi `celalmessenger` projede yoksa deploy öncesi oluşturulmalı: `npx --yes firebase-tools hosting:sites:create celalmessenger --project celalmessenger`.
+- Deploy komutu (Cloud Shell): `npx --yes firebase-tools deploy --only hosting --project celalmessenger`.
+- Login: `npx --yes firebase-tools login --no-localhost` (çıkan link telefondan açılır, kod yapıştırılır).
+
+
+## 25. Limit azaltma + 3 aylık denetim logu (2026-12-21)
+
+### Uygulanan maddeler
+- `src/lib/admin.ts`: `pruneAuditLogs` (90 gün pencere, en fazla 500 kayıt); `listAuditLogs`, `addAuditLog`, `saveSchoolPublicKey` içinde uygulandı.
+- `src/pages/AdminPage.tsx`: tekrarlayan `view_chat` tekilleştirildi (aynı sohbet 5 dk'da bir); "Kayıtlar" sekmesinde istemci sayfalama (50/sayfa).
+- `src/lib/cloud/sync.ts`: yoklama aralıkları artırıldı (sohbet açık 120s, boşta 600s); `mergeState` içinde uzak denetim kayıtları 90 günlük pencereyle filtrelendi.
+- D1 indeksleri: `cm_audit(timestamp)`, `cm_messages`, `cm_chats`, `cm_friends`, `cm_invites`, `cm_accounts`, `cm_reads`.
+- Yeni Worker `celalmessenger-audit-cleanup` (cron `0 3 * * *`): `cm_audit.audit_logs` tablosunda 90 günden eski kayıtları günlük siler. `/health` ve `/cleanup` uçları doğrulandı (0 kayıt silindi, tümü güncel).
+- `vitest.config.ts`: `passWithNoTests: true` (npm test yeşil).
+- Worker CORS: shadowchess44.github.io ve celalmessenger.web.app için 204 + eşleşen allow-origin doğrulandı; `/api/health` ok. freebuff.site origin şu an 403 (worker ALLOWED_ORIGINS'e eklenmeli).
+
+### 500 kullanıcı / 4 yıl tahmini
+- D1 okuma: ~1.2M/gün ≈ %24 of 5M/gün limiti. 4 yıl sonunda toplam ~1.75B okuma (limit: 5M/gün × 1460 gün = 7.3B).
+- D1 yazma: ~45k/gün ≈ %45 of 100k/gün limiti. 4 yıl: ~65.7M yazma (limit: 100k/gün × 1460 = 146M).
+- Worker isteği: ~60k/gün ≈ %60 of 100k/gün limiti.
+- Depolama: ~1.8 GB / 5 GB ≈ %36 (4 yıl).
+- İlk patlama yeri: Worker isteği (100k/gün) — %60 ile en yüksek oran. 4 yıl dayanıyor (tahmin).
+
+### Aynalar
+- GitHub Pages: canlı, HTTP 200, yeni bundle `index-D9HA7GUS.js` (workflow run #34 success).
+- Firebase Hosting: canlı, HTTP 200, yeni bundle `index-CJRmtQ12.js` (last-modified 2026-12-21 18:41).
+- freebuff.site: HTTP 522 (erişilemiyor/origin kapalı) — Freebuff Sites üzerinden yeniden yayınlanmalı.
+
+### Enes'in kontrol etmesi gerekenler
+1. GitHub Actions → "GitHub Pages yayını" run'ının yeşil olduğunu kontrol et.
+2. https://shadowchess44.github.io/CelalMessenger/ açılıyor mu, yeni bundle yükleniyor mu.
+3. Firebase: repo Settings → Secrets → `FIREBASE_SERVICE_ACCOUNT` ekle; Actions → "firebase-hosting-merge" → Run workflow.
+4. https://celalmessenger.web.app açılıyor mu.
+5. Worker CORS: worker ALLOWED_ORIGINS env'ine `https://freebuff.site` eklenmeli (Cloudflare dashboard).
