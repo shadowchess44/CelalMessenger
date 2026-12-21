@@ -41,7 +41,7 @@ interface AuthState {
   verificationNote: string | null;
   init: () => void;
   register: (input: { email: string; username: string; password: string }) => Promise<void>;
-  login: (email: string; password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
   unlock: (password: string) => Promise<{ ok: boolean; error?: string }>;
   lock: () => void;
   logout: () => void;
