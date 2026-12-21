@@ -28,7 +28,7 @@ jobs:
           cache: npm
 
       - name: Bağımlılıkları kur
-        run: npm ci
+        run: npm install
 
       - name: Derle
         env:
