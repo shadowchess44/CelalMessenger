@@ -1,0 +1,31 @@
+name: firebase-hosting-merge
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout firebase-host branch
+        uses: actions/checkout@v4
+        with:
+          ref: firebase-host
+
+      - name: Check FIREBASE_SERVICE_ACCOUNT secret
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::FIREBASE_SERVICE_ACCOUNT secret is missing. Create a service account key in Firebase Console > Project Settings > Service Accounts and add it as FIREBASE_SERVICE_ACCOUNT in repo Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Deploy to Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          channelId: live
+          projectId: celalmessenger
+          entryPoint: .
