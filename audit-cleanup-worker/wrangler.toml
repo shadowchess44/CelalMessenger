@@ -1,0 +1,11 @@
+name = "celalmessenger-audit-cleanup"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[[d1_databases]]
+binding = "DB_AUDIT"
+database_name = "cm_audit"
+database_id = "376a30b9-77a2-45d1-8fe3-e2add6351f00"
+
+[triggers]
+crons = ["0 3 * * *"]
