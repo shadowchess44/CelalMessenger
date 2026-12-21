@@ -1,5 +1,3 @@
-// Admin işlemleri: istatistikler, mesaj çözme ve denetim kaydı.
-
 import { importMessageKey, decryptText, unwrapKeyWithPrivate } from "../crypto/message";
 import { getMessages, getSnapshot, nowIso, requireAdmin, update, uuid } from "./db";
 import type { AuditLog, DecryptedMessage, Report, StoredMessage } from "../types";
@@ -79,9 +77,20 @@ export function setReportStatus(id: string, status: Report["status"]): void {
   });
 }
 
+const AUDIT_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+const AUDIT_MAX_LOCAL = 500;
+
+function pruneAuditLogs(logs: AuditLog[]): AuditLog[] {
+  const cutoff = Date.now() - AUDIT_RETENTION_MS;
+  return logs
+    .filter((log) => new Date(log.timestamp).getTime() >= cutoff)
+    .sort((a, b) => (a.timestamp < b.timestamp ? 1 : -1))
+    .slice(0, AUDIT_MAX_LOCAL);
+}
+
 export function listAuditLogs(): AuditLog[] {
   requireAdmin();
-  return [...getSnapshot().auditLogs].sort((a, b) => (a.timestamp < b.timestamp ? 1 : -1));
+  return pruneAuditLogs(getSnapshot().auditLogs);
 }
 
 export function addAuditLog(
@@ -98,6 +107,7 @@ export function addAuditLog(
       targetId,
       timestamp: nowIso(),
     });
+    draft.auditLogs = pruneAuditLogs(draft.auditLogs);
   });
 }
 
@@ -194,5 +204,6 @@ export function saveSchoolPublicKey(publicKey: JsonWebKey, escrow?: string | nul
       targetId: null,
       timestamp: nowIso(),
     });
+    draft.auditLogs = pruneAuditLogs(draft.auditLogs);
   });
 }
