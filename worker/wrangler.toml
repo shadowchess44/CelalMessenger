@@ -1,0 +1,73 @@
+# Cloudflare Worker: CelalMessenger API (D1 + Web Push).
+# Kurulum: README "Bulut kurulumu" bölümüne bakın.
+
+name = "celalmessenger-api"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# D1 veritabanları (10 adet, ücretsiz plan: hesap toplamı 5 GB, DB başı 500 MB).
+# Her biri ayrı bir veri grubuna bakar. Kimlikleri `npx wrangler d1 create` ile alınır.
+[[d1_databases]]
+binding = "DB"
+database_name = "cm_accounts"
+database_id = "b099763e-51e8-4cde-82a1-ba5c67705ef2"
+
+[[d1_databases]]
+binding = "DB_FRIENDS"
+database_name = "cm_friends"
+database_id = "9a045dd8-0b9f-4fc4-a078-47cad8ae55de"
+
+[[d1_databases]]
+binding = "DB_CHATS"
+database_name = "cm_chats"
+database_id = "1c2479b5-dc6b-47a6-b052-bb7c78c66c3b"
+
+[[d1_databases]]
+binding = "DB_MESSAGES"
+database_name = "cm_messages"
+database_id = "2c2ed4ae-cd8d-46f3-9444-799c8e7b2a1c"
+
+[[d1_databases]]
+binding = "DB_READS"
+database_name = "cm_reads"
+database_id = "f9b489b6-ad87-4d7f-a8bf-7e7a80885100"
+
+[[d1_databases]]
+binding = "DB_INVITES"
+database_name = "cm_invites"
+database_id = "543effb8-4b0f-41d8-b3fa-9fbf3ebd3ea3"
+
+[[d1_databases]]
+binding = "DB_MODERATION"
+database_name = "cm_moderation"
+database_id = "972599c2-bf95-40e5-ae45-f8eb5942810b"
+
+[[d1_databases]]
+binding = "DB_AUDIT"
+database_name = "cm_audit"
+database_id = "376a30b9-77a2-45d1-8fe3-e2add6351f00"
+
+[[d1_databases]]
+binding = "DB_PUSH"
+database_name = "cm_push"
+database_id = "1e5e4e1d-be8a-4e16-8869-7a98c87fc5ff"
+
+[[d1_databases]]
+binding = "DB_CONFIG"
+database_name = "cm_config"
+database_id = "c7367f95-b9b0-454d-abc5-8adb04ba14fe"
+
+[vars]
+# Firebase proje kimliği (auth için).
+FIREBASE_PROJECT_ID = "celalmessenger"
+# İzinli site adresleri, virgülle. Üretim ve yerel geliştirme.
+ALLOWED_ORIGINS = "https://celalmessenger.pages.dev,https://celalmessenger-2hxlfc-preview.freebuff.site,https://celalmessenger.web.app,https://celalmessenger.firebaseapp.com,http://localhost:3000"
+# GitHub Pages aynaları (*.github.io) worker kodunda otomatik izinlidir.
+# Web Push konusu: iletişim adresi (mailto: veya https).
+VAPID_SUBJECT = "mailto:yonetim@okul.edu.tr"
+
+# Gizli değerler (Cloudflare paneli > Worker > Settings > Variables and Secrets):
+#   FIREBASE_API_KEY   Firebase web API anahtarı (parola doğrulaması için)
+#   ADMIN_SETUP_CODE   Yönetici atama kodu (en az 16 karakter)
+#   VAPID_PUBLIC_KEY   Base64url, sıkıştırılmamış P-256 açık anahtar (65 bayt)
+#   VAPID_PRIVATE_KEY  VAPID özel anahtarı (base64url, 32 bayt)
