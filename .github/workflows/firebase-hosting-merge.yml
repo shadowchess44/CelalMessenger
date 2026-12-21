@@ -2,26 +2,46 @@ name: firebase-hosting-merge
 
 on:
   workflow_dispatch:
+  push:
+    branches: [firebase-host]
 
 jobs:
-  deploy:
+  build-and-deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout firebase-host branch
+      - name: Kodu al (main)
         uses: actions/checkout@v4
         with:
-          ref: firebase-host
+          ref: main
 
-      - name: Check FIREBASE_SERVICE_ACCOUNT secret
+      - name: Node kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Bağımlılıkları kur
+        run: npm install
+
+      - name: Derle
+        env:
+          VITE_BASE_PATH: /
+          VITE_CLOUD_API_URL: ${{ secrets.VITE_CLOUD_API_URL }}
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_VAPID_PUBLIC_KEY: ${{ secrets.VITE_VAPID_PUBLIC_KEY }}
+          VITE_ADMIN_SETUP_CODE: ${{ secrets.VITE_ADMIN_SETUP_CODE }}
+        run: npm run build
+
+      - name: Firebase secret kontrol
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
-            echo "::error::FIREBASE_SERVICE_ACCOUNT secret is missing. Create a service account key in Firebase Console > Project Settings > Service Accounts and add it as FIREBASE_SERVICE_ACCOUNT in repo Settings > Secrets and variables > Actions."
+            echo "::error::FIREBASE_SERVICE_ACCOUNT secret eksik. Repo Settings -> Secrets -> Actions'a ekleyin."
             exit 1
           fi
 
-      - name: Deploy to Firebase Hosting
+      - name: Firebase Hosting'e yayınla
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
