@@ -26,6 +26,8 @@ import { claimAdminRemote, fetchAdminEscrow, fetchAdminKeyPassword, fetchAdminMe
 import { Icon } from "../components/ui/Icon";
 import type { DecryptedMessage } from "../types";
 
+const recentViewChat = new Map<string, number>();
+
 type Tab = "genel" | "mesajlar" | "raporlar" | "kayitlar" | "anahtar";
 
 const TABS: { id: Tab; label: string }[] = [
@@ -42,6 +44,7 @@ export default function AdminPage() {
   const setUser = useAuthStore((state) => state.setUser);
   const [tab, setTab] = useState<Tab>("genel");
   const [error, setError] = useState<string | null>(null);
+  const [auditPage, setAuditPage] = useState(0);
 
   if (!user) return null;
   if (user.role !== "admin") {
@@ -226,17 +229,42 @@ export default function AdminPage() {
         )}
 
         {tab === "kayitlar" && (
-          <div className="card divide-y divide-line">
-            {audits.length === 0 && (
-              <p className="px-4 py-8 text-center text-sm text-muted">Kayıt yok.</p>
-            )}
-            {audits.map((log) => (
-              <div key={log.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
-                <span className="font-mono">{log.action}</span>
-                <span className="truncate text-muted">{log.targetId ?? "-"}</span>
-                <span className="shrink-0 text-muted">{fullDateLabel(log.timestamp)}</span>
+          <div className="space-y-3">
+            <div className="card divide-y divide-line">
+              {audits.length === 0 && (
+                <p className="px-4 py-8 text-center text-sm text-muted">Kayıt yok.</p>
+              )}
+              {audits.slice(auditPage * 50, auditPage * 50 + 50).map((log) => (
+                <div key={log.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+                  <span className="font-mono">{log.action}</span>
+                  <span className="truncate text-muted">{log.targetId ?? "-"}</span>
+                  <span className="shrink-0 text-muted">{fullDateLabel(log.timestamp)}</span>
+                </div>
+              ))}
+            </div>
+            {audits.length > 50 && (
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  className="btn-outline px-3 text-sm"
+                  disabled={auditPage === 0}
+                  onClick={() => setAuditPage((p) => Math.max(0, p - 1))}
+                >
+                  Önceki
+                </button>
+                <span className="text-sm text-muted">
+                  {auditPage + 1} / {Math.ceil(audits.length / 50)}
+                </span>
+                <button
+                  type="button"
+                  className="btn-outline px-3 text-sm"
+                  disabled={auditPage >= Math.ceil(audits.length / 50) - 1}
+                  onClick={() => setAuditPage((p) => p + 1)}
+                >
+                  Sonraki
+                </button>
               </div>
-            ))}
+            )}
           </div>
         )}
 
@@ -429,7 +457,11 @@ function MessagesViewer({
       }
       setMessages(result);
       setActiveChat(chatId);
-      addAuditLog(user.uid, "view_chat", chatId);
+      // Tekrarlayan view_chat kayıtlarını azalt: aynı sohbet 5 dk içinde bir kez.
+      if (!recentViewChat.has(chatId) || Date.now() - (recentViewChat.get(chatId) ?? 0) > 5 * 60 * 1000) {
+        recentViewChat.set(chatId, Date.now());
+        addAuditLog(user.uid, "view_chat", chatId);
+      }
       onError(null);
     } catch (err) {
       onError(toTurkishError(err));
