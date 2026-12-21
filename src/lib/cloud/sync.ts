@@ -12,8 +12,8 @@ import { cloudEnabled } from "./config";
 import { currentCloudUid } from "./firebase";
 import { pushSupported, refreshPushSubscription } from "./push";
 
-const IDLE_POLL_MS = 300000;
-const CHAT_POLL_MS = 60000;
+const IDLE_POLL_MS = 600000;
+const CHAT_POLL_MS = 120000;
 const REFRESH_DEBOUNCE_MS = 300;
 const MAX_BATCH = 100;
 const MAX_ATTEMPTS = 5;
@@ -433,8 +433,13 @@ export function mergeState(local: Data, remote: RemoteState, keep: Set<string>):
   }
   draft.reports = reports;
 
+  const auditCutoff = Date.now() - 90 * 24 * 60 * 60 * 1000;
   const remoteAuditIds = new Set(remote.auditLogs.map((log) => log.id));
-  const audits = remote.auditLogs.filter((log) => !keep.has(`audit:${log.id}`));
+  const audits = remote.auditLogs.filter(
+    (log) =>
+      !keep.has(`audit:${log.id}`) &&
+      new Date(log.timestamp).getTime() >= auditCutoff,
+  );
   for (const log of local.auditLogs) {
     if ((keep.has(`audit:${log.id}`) || !remoteAuditIds.has(log.id)) && !audits.some((item) => item.id === log.id)) {
       audits.push(log);
