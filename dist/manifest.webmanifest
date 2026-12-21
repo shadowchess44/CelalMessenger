@@ -1,0 +1,19 @@
+{
+  "name": "CelalMesenger",
+  "short_name": "CelalMesenger",
+  "description": "Sunucunun bile okuyamadığı uçtan uca şifreli mesajlaşma",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0B132B",
+  "theme_color": "#0B132B",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
