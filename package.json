@@ -1,69 +1,33 @@
 {
-  "name": "celalmesenger",
+  "name": "celalmessenger",
   "private": true,
-  "version": "1.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "main": "electron/main.cjs",
-  "description": "CelalMesenger — sunucunun bile okuyamadığı uçtan uca şifreli (E2EE) 1-1 mesajlaşma uygulaması",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview",
-    "deploy:rules": "firebase deploy --only firestore:rules",
-    "deploy:worker": "cd cloudflare-worker && npx wrangler deploy",
-    "android:init": "npm run build && npx cap add android && npx cap sync android",
-    "android:apk": "npm run build && npx cap sync android && cd android && ./gradlew assembleDebug",
-    "desktop:dev": "npm run build && electron .",
-    "desktop:win": "npm run build && electron-builder --win nsis",
-    "desktop:mac": "npm run build && electron-builder --mac dmg",
-    "desktop:linux": "npm run build && electron-builder --linux AppImage"
+    "dev": "vite --host 0.0.0.0 --port 3000",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "preview": "vite preview --host 0.0.0.0 --port 3000"
   },
   "dependencies": {
-    "@capacitor/android": "^6.1.2",
-    "@capacitor/cli": "^6.1.2",
-    "@capacitor/core": "^6.1.2",
-    "@mantine/core": "^7.14.0",
-    "@mantine/hooks": "^7.14.0",
-    "@mantine/notifications": "^7.14.0",
-    "@tabler/icons-react": "^3.22.0",
-    "dayjs": "^1.11.13",
-    "firebase": "^10.14.1",
-    "idb": "^8.0.1",
-    "libsodium-wrappers-sumo": "^0.8.4",
+    "date-fns": "^3.6.0",
+    "emoji-picker-react": "^4.12.0",
+    "framer-motion": "^11.5.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.0",
+    "react-router-dom": "^6.26.2",
     "zustand": "^4.5.5"
   },
   "devDependencies": {
-    "@types/react": "^18.3.12",
-    "@types/react-dom": "^18.3.1",
-    "@vitejs/plugin-react": "^4.3.3",
-    "electron": "^33.2.0",
-    "electron-builder": "^25.1.8",
-    "typescript": "^5.6.3",
-    "vite": "^5.4.10"
-  },
-  "build": {
-    "appId": "com.celalmesenger.app",
-    "productName": "CelalMesenger",
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist/**/*",
-      "electron/main.cjs",
-      "package.json"
-    ],
-    "win": {
-      "target": "nsis"
-    },
-    "mac": {
-      "target": "dmg"
-    },
-    "linux": {
-      "target": "AppImage",
-      "category": "Network"
-    }
+    "@types/react": "^18.3.5",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.1",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.41",
+    "tailwindcss": "^3.4.10",
+    "typescript": "^5.5.4",
+    "vite": "^5.4.8",
+    "vitest": "^2.1.1"
   }
 }
