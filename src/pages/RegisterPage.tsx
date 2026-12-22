@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useAuthStore } from "../store/authStore";
 import { Icon } from "../components/ui/Icon";
+import { Logo } from "../components/ui/Logo";
 import { normalizeUsername, validateUsername } from "../lib/errors";
 
 export function RegisterPage() {
@@ -42,7 +43,8 @@ export function RegisterPage() {
     <div className="flex min-h-full flex-col bg-canvas">
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-          <p className="font-display text-lg font-semibold leading-none tracking-tight">
+          <p className="flex items-center gap-2 font-display text-lg font-semibold leading-none tracking-tight">
+            <Logo size={32} />
             CelalMessenger
           </p>
         </div>

@@ -5,6 +5,7 @@ import { safeInternalPath } from "../lib/security";
 import { cloudEnabled } from "../lib/cloud/config";
 import { firebaseSendPasswordReset } from "../lib/cloud/firebase";
 import { toTurkishError, validateEmail } from "../lib/errors";
+import { Logo } from "../components/ui/Logo";
 
 export function LoginPage() {
   const login = useAuthStore((state) => state.login);
@@ -64,7 +65,8 @@ export function LoginPage() {
     <div className="flex min-h-full flex-col bg-canvas">
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-          <p className="font-display text-lg font-semibold leading-none tracking-tight">
+          <p className="flex items-center gap-2 font-display text-lg font-semibold leading-none tracking-tight">
+            <Logo size={32} />
             CelalMessenger
           </p>
         </div>
