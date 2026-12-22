@@ -202,7 +202,7 @@ export function chatPartner(chat: Chat, viewerUid: string): UserProfile | null {
   return otherId ? (state.users[otherId]?.profile ?? null) : null;
 }
 
-export function lastActivity(chatId: string): string | null {
+export function lastActivity(chatId: string): StoredMessage | null {
   const list = state.messages[chatId] ?? [];
   return list.length > 0 ? list[list.length - 1] : null;
 }
