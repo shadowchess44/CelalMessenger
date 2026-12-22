@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { PageTransition } from "../components/ui/PageTransition";
 import { ThemePicker } from "../components/settings/ThemePicker";
 import { Icon } from "../components/ui/Icon";
+import { Logo } from "../components/ui/Logo";
 import { useAuthStore } from "../store/authStore";
 import { useUiStore } from "../store/uiStore";
 import { requestBrowserNotifications, setSoundEnabled, soundEnabled } from "../lib/notify";
@@ -90,6 +91,13 @@ export function SettingsPage() {
   return (
     <PageTransition>
       <div className="mx-auto max-w-2xl px-4 py-5 md:px-6 md:py-8">
+        <div className="mb-5 flex items-center gap-3">
+          <Logo size={44} />
+          <div className="min-w-0">
+            <p className="font-display text-lg font-semibold leading-tight">CelalMessenger</p>
+            <p className="truncate text-sm text-muted">@{user.username}</p>
+          </div>
+        </div>
         <section className="card p-4">
           <p className="section-title">Tema</p>
           <div className="mt-3">
@@ -100,11 +108,14 @@ export function SettingsPage() {
         <p className="t-meta mb-2 mt-6">Uygulama</p>
         <section className="card divide-y divide-line">
           <div className="flex items-center justify-between gap-4 p-4">
-            <div>
-              <p className="text-[15px] font-medium">Uygulamayı yükle</p>
-              <p className="text-sm text-muted">
-                Tarayıcıdan bağımsız, tam ekran uygulama olarak çalıştır.
-              </p>
+            <div className="flex min-w-0 items-center gap-3">
+              <Logo size={40} className="shrink-0" />
+              <div>
+                <p className="text-[15px] font-medium">Uygulamayı yükle</p>
+                <p className="text-sm text-muted">
+                  Tarayıcıdan bağımsız, tam ekran uygulama olarak çalıştır.
+                </p>
+              </div>
             </div>
             {installed || standalone ? (
               <span className="shrink-0 text-sm font-medium text-primary">Zaten yüklü</span>
