@@ -10,7 +10,7 @@ import {
   friendsOf,
   openDirectChat,
   rejectFriendRequest,
-  searchUser,
+  searchUsers,
   sendFriendRequest,
 } from "../../lib/chats";
 import { toTurkishError } from "../../lib/errors";
@@ -34,22 +34,7 @@ export function NewChatModal({ open, onClose, onOpenChat, initialTab }: Props) {
     if (open) setTab(initialTab ?? "search");
   }, [open, initialTab]);
   const [query, setQuery] = useState("");
-  const [result, setResult] = useState<string | null>(null);
-  useEffect(() => {
-    if (!user) return;
-    const trimmed = query.trim().toLowerCase();
-    if (trimmed.length < 3) {
-      setResult(null);
-      return;
-    }
-    const found = searchUser(trimmed);
-    if (!found || found.uid === user.uid) {
-      setResult(null);
-      return;
-    }
-    setResult(found.uid);
-    setError(null);
-  }, [query, user]);
+  const searchResults = useMemo(() => (user ? searchUsers(query, user.uid) : []), [query, user, db]);
   const [groupName, setGroupName] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -62,23 +47,6 @@ export function NewChatModal({ open, onClose, onOpenChat, initialTab }: Props) {
   const outgoing = Object.values(db.friendships).filter(
     (item) => item.users.includes(user.uid) && item.requestedBy === user.uid && item.status === "pending",
   );
-
-  function runSearch(event: FormEvent) {
-    event.preventDefault();
-    setError(null);
-    const found = searchUser(query);
-    if (!found) {
-      setResult(null);
-      setError("Kullanıcı bulunamadı.");
-      return;
-    }
-    if (found.uid === user!.uid) {
-      setResult(null);
-      setError("Bu sizsiniz.");
-      return;
-    }
-    setResult(found.uid);
-  }
 
   function openChatWith(targetUid: string) {
     try {
@@ -124,8 +92,6 @@ export function NewChatModal({ open, onClose, onOpenChat, initialTab }: Props) {
     }
   }
 
-  const resultProfile = result ? db.users[result]?.profile : null;
-
   const TABS: { id: typeof tab; label: string }[] = [
     { id: "search", label: "Kişi ara" },
     { id: "requests", label: `İstekler${incoming.length ? ` (${incoming.length})` : ""}` },
@@ -160,37 +126,65 @@ export function NewChatModal({ open, onClose, onOpenChat, initialTab }: Props) {
 
       {tab === "search" && (
         <div>
-          <form onSubmit={runSearch} className="flex gap-2">
+          <div className="flex gap-2">
             <label htmlFor="user-search" className="sr-only">
               Kullanıcı adı
             </label>
             <input
               id="user-search"
               className="field"
-              placeholder="kullanıcı_adı"
+              placeholder="kullanıcı adı ara"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
-            <button type="submit" className="btn-primary shrink-0 px-4">
-              Ara
-            </button>
-          </form>
+          </div>
 
-          {resultProfile && (
-            <div className="mt-3 flex items-center gap-3 border border-line bg-surface2 p-3">
-              <Avatar emoji={resultProfile.avatarEmoji} bg={resultProfile.avatarBg} size="sm" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-semibold">{resultProfile.username}</p>
-                <p className="truncate text-sm text-muted">{resultProfile.bio || "Öğrenci"}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleConnect(resultProfile.uid)}
-                className="btn-primary shrink-0 px-3.5 text-sm"
-              >
-                {friends.includes(resultProfile.uid) ? "Sohbet" : "İstek"}
-              </button>
+          {query.trim().length >= 2 && searchResults.length === 0 && (
+            <div className="mt-3 border border-dashed border-line px-4 py-6 text-center">
+              <p className="text-[15px] font-medium">Kullanıcı bulunamadı.</p>
             </div>
+          )}
+
+          {searchResults.length > 0 && (
+            <ul className="mt-3 divide-y divide-line border border-line">
+              {searchResults.map((profile) => (
+                <li key={profile.uid} className="flex items-center gap-3 p-2.5">
+                  <Avatar emoji={profile.avatarEmoji} bg={profile.avatarBg} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[15px] font-semibold">{profile.username}</p>
+                    <p className="truncate text-sm text-muted">{profile.bio || "Öğrenci"}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (friends.includes(profile.uid) || profile.accountVisibility === "public") {
+                        openChatWith(profile.uid);
+                      } else {
+                        handleConnect(profile.uid);
+                      }
+                    }}
+                    className="btn-primary shrink-0 px-3.5 text-sm"
+                  >
+                    {friends.includes(profile.uid) ? (
+                      <>
+                        <Icon name="chat" size={16} />
+                        Sohbet
+                      </>
+                    ) : profile.accountVisibility === "public" ? (
+                      <>
+                        <Icon name="send" size={16} />
+                        Mesaj
+                      </>
+                    ) : (
+                      <>
+                        <Icon name="userPlus" size={16} />
+                        İstek
+                      </>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
 
           {friends.length > 0 && (
@@ -251,7 +245,10 @@ export function NewChatModal({ open, onClose, onOpenChat, initialTab }: Props) {
                 <Avatar emoji={profile.avatarEmoji} bg={profile.avatarBg} size="sm" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[15px] font-medium">{profile.username}</p>
-                  <p className="text-sm text-muted">Arkadaşlık isteği</p>
+                  <p className="flex items-center gap-1 text-sm text-muted">
+                    <Icon name="userPlus" size={14} />
+                    Arkadaşlık isteği
+                  </p>
                 </div>
                 <button
                   type="button"
