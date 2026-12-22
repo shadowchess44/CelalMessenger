@@ -69,7 +69,7 @@ export function ProfilePage() {
         <section className="card mt-4 space-y-5 p-4">
           <div>
             <p className="section-title">Simge</p>
-            <div className="mt-3 grid grid-cols-8 gap-1.5 sm:grid-cols-12">
+            <div className="mt-3 grid grid-cols-6 gap-1.5 sm:grid-cols-8 md:grid-cols-12">
               {AVATAR_EMOJIS.map((item) => (
                 <button
                   key={item}
@@ -92,7 +92,7 @@ export function ProfilePage() {
 
           <div>
             <p className="section-title">Arka plan</p>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {AVATAR_GRADIENTS.map((item) => (
                 <button
                   key={item.id}
@@ -102,11 +102,23 @@ export function ProfilePage() {
                   aria-pressed={bg === item.id}
                   onClick={() => setBg(item.id)}
                   className={[
-                    "h-11 w-11 border-2 transition",
-                    bg === item.id ? "border-ink" : "border-transparent hover:border-line",
+                    "flex min-h-11 items-center gap-2 border p-2 text-left transition-colors",
+                    bg === item.id
+                      ? "border-primary bg-primary/5"
+                      : "border-line bg-surface hover:bg-surface2",
                   ].join(" ")}
                 >
-                  {item.label}
+                  <span
+                    className="h-8 w-8 shrink-0 border border-line"
+                    style={{ background: item.css }}
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0 truncate text-sm font-medium">{item.label}</span>
+                  {bg === item.id && (
+                    <span className="ml-auto shrink-0 text-primary" aria-hidden="true">
+                      ✓
+                    </span>
+                  )}
                 </button>
               ))}
             </div>

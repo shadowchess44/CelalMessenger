@@ -27,15 +27,27 @@ export function SettingsPage() {
   const cloudPush = cloudEnabled && pushSupported();
   const [installPrompt, setInstallPrompt] = useState<any>(null);
   const [installed, setInstalled] = useState(false);
+  const [standalone, setStandalone] = useState(false);
 
   useEffect(() => {
+    const mq = window.matchMedia("(display-mode: standalone)");
+    const updateStandalone = () =>
+      setStandalone(mq.matches || (navigator as any).standalone === true);
+    updateStandalone();
+    mq.addEventListener?.("change", updateStandalone);
     function handler(event: Event) {
       event.preventDefault();
       setInstallPrompt(event);
     }
     window.addEventListener("beforeinstallprompt", handler);
-    window.addEventListener("appinstalled", () => setInstalled(true));
-    return () => window.removeEventListener("beforeinstallprompt", handler);
+    window.addEventListener("appinstalled", () => {
+      setInstalled(true);
+      setInstallPrompt(null);
+    });
+    return () => {
+      mq.removeEventListener?.("change", updateStandalone);
+      window.removeEventListener("beforeinstallprompt", handler);
+    };
   }, []);
 
   useEffect(() => {
@@ -94,8 +106,8 @@ export function SettingsPage() {
                 Tarayıcıdan bağımsız, tam ekran uygulama olarak çalıştır.
               </p>
             </div>
-            {installed ? (
-              <span className="shrink-0 text-sm font-medium text-primary">Yüklendi</span>
+            {installed || standalone ? (
+              <span className="shrink-0 text-sm font-medium text-primary">Zaten yüklü</span>
             ) : installPrompt ? (
               <button
                 type="button"
@@ -114,7 +126,22 @@ export function SettingsPage() {
                 Yükle
               </button>
             ) : (
-              <span className="shrink-0 text-sm text-muted">Tarayıcı desteği yok</span>
+              <div className="shrink-0 max-w-[60%] text-right text-xs text-muted">
+                {/iPad|iPhone|iPod/.test(navigator.userAgent) &&
+                !(window as any).MSStream ? (
+                  <>
+                    Safari'de Paylaş düğmesine, ardından "Ana Ekrana Ekle"ye
+                    dokunun.
+                  </>
+                ) : /Android/.test(navigator.userAgent) ? (
+                  <>
+                    Tarayıcı menüsünden "Uygulamayı yükle" veya "Ana ekrana
+                    ekle" seçeneğini kullanın.
+                  </>
+                ) : (
+                  <>Bu tarayıcı yükleme desteklemiyor. Chrome veya Safari kullanın.</>
+                )}
+              </div>
             )}
           </div>
         </section>
