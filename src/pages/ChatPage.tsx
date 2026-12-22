@@ -5,6 +5,7 @@ import { PageTransition } from "../components/ui/PageTransition";
 import { Avatar } from "../components/ui/Avatar";
 import { Modal } from "../components/ui/Modal";
 import { Icon } from "../components/ui/Icon";
+import { Logo } from "../components/ui/Logo";
 import { UnlockGate } from "../components/auth/UnlockGate";
 import { useDb } from "../hooks/useDb";
 import { useAuthStore } from "../store/authStore";
@@ -232,6 +233,7 @@ export function ChatPage() {
           <Link to="/" className="icon-btn md:hidden" aria-label="Sohbetlere dön">
             <Icon name="back" size={20} />
           </Link>
+          <Logo size={28} className="hidden shrink-0 md:block" />
           {chat.type === "group" ? (
             <span
               aria-hidden="true"
