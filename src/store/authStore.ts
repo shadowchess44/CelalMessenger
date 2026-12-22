@@ -71,6 +71,7 @@ async function recoverSessionFromCloud(): Promise<UserProfile | null> {
       bio: remoteUser.bio,
       status: remoteUser.status,
       role: remoteUser.role,
+      accountVisibility: (remoteUser.accountVisibility as "private" | "public") ?? "private",
       createdAt: remoteUser.createdAt,
       lastSeenAt: remoteUser.lastSeenAt,
     };
@@ -89,14 +90,12 @@ async function recoverSessionFromCloud(): Promise<UserProfile | null> {
       draft.sessionUid = uid;
     });
     if (remoteUser.keyVault) {
-      void (async () => {
-        try {
-          const { loadVault, saveVault } = await import("../lib/vaultStore");
-          const existingVault = await loadVault(uid);
-          if (!existingVault) await saveVault(uid, JSON.parse(remoteUser.keyVault as string));
-        } catch {
-        }
-      })();
+      try {
+        const { loadVault, saveVault } = await import("../lib/vaultStore");
+        const existingVault = await loadVault(uid);
+        if (!existingVault) await saveVault(uid, JSON.parse(remoteUser.keyVault as string));
+      } catch {
+      }
     }
     return profile;
   } catch {
@@ -219,6 +218,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
               bio: remoteUser.bio,
               status: remoteUser.status,
               role: remoteUser.role,
+              accountVisibility: (remoteUser.accountVisibility as "private" | "public") ?? "private",
               createdAt: remoteUser.createdAt,
               lastSeenAt: remoteUser.lastSeenAt,
             };
@@ -237,6 +237,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 passwordHash: draft.users[profile.uid]?.passwordHash ?? "",
                 passwordSalt: draft.users[profile.uid]?.passwordSalt ?? "",
                 passwordIterations: draft.users[profile.uid]?.passwordIterations,
+                keyVault: remoteUser.keyVault ?? draft.users[profile.uid]?.keyVault ?? null,
               };
               draft.usernames[profile.usernameLower] = profile.uid;
               draft.sessionUid = profile.uid;
