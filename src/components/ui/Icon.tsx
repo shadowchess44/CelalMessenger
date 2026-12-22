@@ -21,7 +21,8 @@ export type IconName =
   | "download"
   | "users"
   | "alert"
-  | "smile";
+  | "smile"
+  | "userPlus";
 
 const PATHS: Record<IconName, string> = {
   chat: "M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v7a2.5 2.5 0 0 1-2.5 2.5H9l-4 4v-4H6.5A2.5 2.5 0 0 1 4 12.5z",
@@ -46,6 +47,7 @@ const PATHS: Record<IconName, string> = {
   users: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 20c0-3 2.7-4.8 6-4.8s6 1.8 6 4.8M16 5.2a3 3 0 0 1 0 5.6M18 15.5c2 .6 3 2.1 3 4.5",
   alert: "M12 8v5M12 16.5v.5M12 3 2.5 20h19z",
   smile: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01",
+  userPlus: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 20c0-3 2.7-4.8 6-4.8s6 1.8 6 4.8M19 8v6M16 11h6",
 };
 
 export function Icon({

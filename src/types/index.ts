@@ -23,6 +23,7 @@ export interface UserProfile {
   status: UserStatus;
   role: UserRole;
   accountVisibility: "private" | "public";
+  hiddenChats?: Record<string, string>;
   createdAt: string;
   lastSeenAt: string;
 }

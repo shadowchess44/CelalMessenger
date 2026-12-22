@@ -14,17 +14,16 @@ const SIZES: Record<NonNullable<AvatarProps["size"]>, string> = {
   xl: "h-24 w-24 text-4xl",
 };
 
-// Yıllık / okul gazetesi fotoğrafı gibi kare çip.
 export function Avatar({ emoji, bg, size = "md", ring = false }: AvatarProps) {
   return (
     <span
       aria-hidden="true"
       className={[
-        "flex shrink-0 select-none items-center justify-center border border-line",
+        "flex shrink-0 select-none items-center justify-center border border-line rounded-full",
         SIZES[size],
         ring ? "ring-2 ring-primary ring-offset-2 ring-offset-surface" : "",
       ].join(" ")}
-      style={{ background: gradientFor(bg), borderRadius: "var(--radius)" }}
+      style={{ background: gradientFor(bg) }}
     >
       <span className="leading-none drop-shadow-sm">{emoji}</span>
     </span>

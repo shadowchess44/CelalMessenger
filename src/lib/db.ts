@@ -161,9 +161,20 @@ export function directory(): UserProfile[] {
   return Object.values(state.users).map((user) => user.profile);
 }
 
+export function hiddenAt(uid: string, chatId: string): string | null {
+  return state.users[uid]?.profile.hiddenChats?.[chatId] ?? null;
+}
+
+export function chatVisibleTo(uid: string, chatId: string): boolean {
+  const at = hiddenAt(uid, chatId);
+  if (!at) return true;
+  const list = state.messages[chatId] ?? [];
+  return list.some((m) => new Date(m.timestamp).getTime() > new Date(at).getTime());
+}
+
 export function listChats(uid: string): Chat[] {
   return Object.values(state.chats)
-    .filter((chat) => chat.members.includes(uid))
+    .filter((chat) => chat.members.includes(uid) && chatVisibleTo(uid, chat.id))
     .sort((a, b) => (a.lastMessageAt < b.lastMessageAt ? 1 : -1));
 }
 
@@ -191,7 +202,7 @@ export function chatPartner(chat: Chat, viewerUid: string): UserProfile | null {
   return otherId ? (state.users[otherId]?.profile ?? null) : null;
 }
 
-export function lastActivity(chatId: string): StoredMessage | null {
+export function lastActivity(chatId: string): string | null {
   const list = state.messages[chatId] ?? [];
   return list.length > 0 ? list[list.length - 1] : null;
 }
@@ -201,11 +212,14 @@ export function unreadTotal(data: Data, uid: string): number {
   for (const [chatId, list] of Object.entries(data.messages)) {
     if (!data.chats[chatId]?.members.includes(uid)) continue;
     const lastRead = data.reads[chatId]?.[uid] ?? 0;
+    const hidden = state.users[uid]?.profile.hiddenChats?.[chatId];
+    const hiddenTime = hidden ? new Date(hidden).getTime() : 0;
     total += list.filter(
       (message) =>
         !message.deleted &&
         message.senderUid !== uid &&
-        new Date(message.timestamp).getTime() > lastRead,
+        new Date(message.timestamp).getTime() > lastRead &&
+        (!hidden || new Date(message.timestamp).getTime() > hiddenTime),
     ).length;
   }
   return total;
