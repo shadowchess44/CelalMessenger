@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { PageTransition } from "../components/ui/PageTransition";
 import { Avatar } from "../components/ui/Avatar";
 import { useAuthStore } from "../store/authStore";
@@ -169,6 +169,7 @@ export function ProfilePage() {
                 : "Açık hesapta herkes size mesaj gönderebilir."}
             </p>
           </div>
+
           {error && (
             <p role="alert" className="border-l-4 border-danger bg-surface2 px-3 py-2 text-sm text-danger">
               {error}
