@@ -25,6 +25,18 @@ export function SettingsPage() {
   );
   const [pushOn, setPushOn] = useState(false);
   const cloudPush = cloudEnabled && pushSupported();
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
+  const [installed, setInstalled] = useState(false);
+
+  useEffect(() => {
+    function handler(event: Event) {
+      event.preventDefault();
+      setInstallPrompt(event);
+    }
+    window.addEventListener("beforeinstallprompt", handler);
+    window.addEventListener("appinstalled", () => setInstalled(true));
+    return () => window.removeEventListener("beforeinstallprompt", handler);
+  }, []);
 
   useEffect(() => {
     if (!cloudPush) return;
@@ -70,6 +82,40 @@ export function SettingsPage() {
           <p className="section-title">Tema</p>
           <div className="mt-3">
             <ThemePicker />
+          </div>
+        </section>
+
+        <p className="t-meta mb-2 mt-6">Uygulama</p>
+        <section className="card divide-y divide-line">
+          <div className="flex items-center justify-between gap-4 p-4">
+            <div>
+              <p className="text-[15px] font-medium">Uygulamayı yükle</p>
+              <p className="text-sm text-muted">
+                Tarayıcıdan bağımsız, tam ekran uygulama olarak çalıştır.
+              </p>
+            </div>
+            {installed ? (
+              <span className="shrink-0 text-sm font-medium text-primary">Yüklendi</span>
+            ) : installPrompt ? (
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await installPrompt.prompt();
+                    const choice = await installPrompt.userChoice;
+                    if (choice?.outcome === "accepted") setInstalled(true);
+                    setInstallPrompt(null);
+                  } catch {
+                    pushToast({ title: "Yükleme başlatılamadı" });
+                  }
+                }}
+                className="btn-primary shrink-0 px-3 text-sm"
+              >
+                Yükle
+              </button>
+            ) : (
+              <span className="shrink-0 text-sm text-muted">Tarayıcı desteği yok</span>
+            )}
           </div>
         </section>
 

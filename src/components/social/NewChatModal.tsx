@@ -35,12 +35,26 @@ export function NewChatModal({ open, onClose, onOpenChat, initialTab }: Props) {
   }, [open, initialTab]);
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<string | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    const trimmed = query.trim().toLowerCase();
+    if (trimmed.length < 3) {
+      setResult(null);
+      return;
+    }
+    const found = searchUser(trimmed);
+    if (!found || found.uid === user.uid) {
+      setResult(null);
+      return;
+    }
+    setResult(found.uid);
+    setError(null);
+  }, [query, user]);
   const [groupName, setGroupName] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const friends = useMemo(() => (user ? friendsOf(user.uid) : []), [db, user]);
   if (!user) return null;
-  const me = user;
 
   const incoming = Object.values(db.friendships).filter(
     (item) => item.users.includes(user.uid) && item.requestedBy !== user.uid && item.status === "pending",
@@ -58,7 +72,7 @@ export function NewChatModal({ open, onClose, onOpenChat, initialTab }: Props) {
       setError("Kullanıcı bulunamadı.");
       return;
     }
-    if (found.uid === me.uid) {
+    if (found.uid === user!.uid) {
       setResult(null);
       setError("Bu sizsiniz.");
       return;
@@ -68,7 +82,7 @@ export function NewChatModal({ open, onClose, onOpenChat, initialTab }: Props) {
 
   function openChatWith(targetUid: string) {
     try {
-      onOpenChat(openDirectChat(me.uid, targetUid).id);
+      onOpenChat(openDirectChat(user!.uid, targetUid).id);
       onClose();
     } catch (err) {
       setError(toTurkishError(err));
@@ -78,7 +92,7 @@ export function NewChatModal({ open, onClose, onOpenChat, initialTab }: Props) {
   function handleConnect(targetUid: string) {
     try {
       const existing = Object.values(db.friendships).find(
-        (item) => item.users.includes(targetUid) && item.users.includes(me.uid),
+        (item) => item.users.includes(targetUid) && item.users.includes(user!.uid),
       );
       if (existing?.status === "accepted") {
         openChatWith(targetUid);
@@ -88,7 +102,7 @@ export function NewChatModal({ open, onClose, onOpenChat, initialTab }: Props) {
         pushToast({ title: "İstek zaten gönderildi" });
         return;
       }
-      sendFriendRequest(me.uid, targetUid);
+      sendFriendRequest(user!.uid, targetUid);
       pushToast({ title: "İstek gönderildi" });
       setError(null);
     } catch (err) {
@@ -99,7 +113,7 @@ export function NewChatModal({ open, onClose, onOpenChat, initialTab }: Props) {
   function handleCreateGroup(event: FormEvent) {
     event.preventDefault();
     try {
-      const chat = createGroup(me.uid, groupName, selected);
+      const chat = createGroup(user!.uid, groupName, selected);
       pushToast({ title: "Grup oluşturuldu", message: "Davetler gönderildi." });
       setGroupName("");
       setSelected([]);
