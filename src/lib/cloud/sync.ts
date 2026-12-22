@@ -345,6 +345,7 @@ export function mergeState(local: Data, remote: RemoteState, keep: Set<string>):
       bio: user.bio,
       status: user.status as UserStatus,
       role: user.role as UserRole,
+      accountVisibility: (user.accountVisibility as "private" | "public") ?? "private",
       createdAt: user.createdAt,
       lastSeenAt: user.lastSeenAt,
     };
@@ -458,10 +459,40 @@ export function mergeState(local: Data, remote: RemoteState, keep: Set<string>):
 }
 
 function mergeRemote(remote: RemoteState): void {
+  const prev = getSnapshot();
+  const newIncoming: string[] = [];
+  if (viewerUid) {
+    const uid = viewerUid;
+    const prevIncoming = new Set(
+      Object.values(prev.friendships)
+        .filter((f) => f.users.includes(uid) && f.requestedBy !== uid && f.status === "pending")
+        .map((f) => f.id),
+    );
+    for (const f of remote.friendships) {
+      if (
+        f.users.includes(uid) &&
+        f.requestedBy !== uid &&
+        f.status === "pending" &&
+        !prevIncoming.has(f.id)
+      ) {
+        newIncoming.push(f.id);
+      }
+    }
+  }
   const next = mergeState(getSnapshot(), remote, protectedKeys);
   applyRemoteState((draft) => {
     Object.assign(draft, next);
   });
+  if (viewerUid && newIncoming.length > 0) {
+    for (const id of newIncoming) {
+      const f = remote.friendships.find((item) => item.id === id);
+      if (!f) continue;
+      const otherId = f.users.find((u) => u !== viewerUid) ?? null;
+      const remoteUser = otherId ? remote.users.find((u) => u.uid === otherId) : null;
+      const name = remoteUser?.username ?? "Bir kullanıcı";
+      useUiStore.getState().push({ title: "Arkadaşlık isteği", message: `${name} sizi arkadaş olarak eklemek istiyor.` });
+    }
+  }
   const own = remote.users.find((user) => user.uid === viewerUid);
   if (own?.keyVault && viewerUid) {
     void (async () => {

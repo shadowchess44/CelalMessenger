@@ -61,3 +61,39 @@
 - `npm test` (test dosyası yok, passWithNoTests), `tsc --noEmit`, `npm run build` yeşil; bundle `index-DEhaYK5Z.js`.
 - Worker `/api/health` ok; preflight 204 + eşleşen allow-origin.
 - Profil upsert + `/api/state` round-trip (curl) başarılı; bio kalıcı.
+
+## 27. Enes toplu istek listesi (2026-12-22)
+
+### Uygulananlar
+- E-posta doğrulaması: bilinen sağlayıcı whitelist (Gmail/Yahoo/Outlook/Proton/iCloud/Yandex/Mail.ru/QQ/163/126/Sina vb.) + disposable + .edu/.ac reddi; hata mesajı görünür.
+- Canlı kullanıcı araması: 3+ karakterde otomatik (NewChatModal useEffect).
+- PWA yükleme: Ayarlar'da "Uygulamayı yükle" bölümü (beforeinstallprompt).
+- Mesaja basılı tutunca bilgi modalı: gönderen, saat (tam tarih), okundu durumu, imza doğrulama.
+- Gizli/açık hesap ayarı (varsayılan gizli): ProfilePage toggle; açık hesapta arkadaş olmadan mesaj açılabilir (openDirectChat + NewChatModal "Mesaj").
+- Arkadaşlık isteği bildirimi: senkron sırasında yeni gelen istekler toast ile gösterilir.
+- Çoklu cihaz: recoverSessionFromCloud IndexedDB kasasını beklemeden kaydeder; unlock() bulut kasasını geri yükler.
+- Admin panelinde mesaj saati zaten mevcut (AdminPage satır ~580).
+- Worker deploy: cloudflare-worker + audit-cleanup-worker Wrangler ile yayınlandı.
+
+### Limit etkisi (500 kullanıcı / 4 yıl, D1 + Worker)
+- D1 okuma: ~1.2M/gün ≈ %24 of 5M/gün; 4 yıl ≈ 1.75B (limit 7.3B).
+- D1 yazma: ~45k/gün ≈ %45 of 100k/gün; 4 yıl ≈ 65.7M (limit 146M).
+- Worker isteği: ~60k/gün ≈ %60 of 100k/gün.
+- Depolama: ~1.8 GB / 5 GB ≈ %36 (4 yıl).
+- İlk zorlanacak yer: Worker isteği (100k/gün) — %60 ile en yüksek oran; 4 yıl dayanıyor (tahmin).
+
+### Aynalar
+- freebuff.site: https://celalmessenger-2hxlfc-preview.freebuff.site — HTTP 200, bundle `index-9oZUCSSH.js`.
+- GitHub Pages: https://shadowchess44.github.io/CelalMessenger/ — HTTP 200, bundle `index-C1cSIMms.js`.
+- Firebase Hosting: https://celalmessenger.web.app — HTTP 200, bundle `index-BpxvuucE.js` (firebase-host dalı eski bundle; workflow başarılı).
+- Worker /api/health: 200; CORS preflight: 204 (3 origin).
+
+### Enes'in kontrol etmesi gerekenler
+1. Kayıt/girişte temp mail ve .edu reddediliyor mu, hata mesajı görünüyor mu.
+2. Ayarlar'da "Uygulamayı yügle" butonu görünüyor mu.
+3. Mesaja uzun basınca/basılı tutunca bilgi (saat, okundu) çıkıyor mu.
+4. Gizli/açık hesap toggle Profile'da çalışıyor mu; açık hesapta mesaj atılabiliyor mu.
+5. Arkadaşlık isteği atılınca karşı tarafta toast bildirimi çıkıyor mu.
+6. Çoklu cihaz: ikinci cihazda giriş + parola ile kilidi açınca mesajlar okunabiliyor mu.
+7. Admin panelinde mesaj saati görünüyor mu (zaten vardı).
+8. Firebase Hosting yeni bundle için firebase-host dalını güncelleyin veya Cloud Shell'den deploy edin.
