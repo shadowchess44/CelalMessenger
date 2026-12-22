@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { Avatar } from "../ui/Avatar";
 import { Icon } from "../ui/Icon";
+import { Logo } from "../ui/Logo";
 import { useAuthStore } from "../../store/authStore";
 
 function pageTitle(pathname: string): string {
@@ -26,6 +27,7 @@ export function Header({ className = "flex" }: { className?: string }) {
       ].join(" ")}
     >
       <div className="flex min-w-0 items-center gap-2.5 pl-2">
+        <Logo size={28} className="shrink-0" />
         <h1 className="truncate font-display text-lg font-semibold leading-none tracking-tight">
           {pageTitle(location.pathname)}
         </h1>

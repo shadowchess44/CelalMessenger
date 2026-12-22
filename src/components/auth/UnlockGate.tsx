@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { useAuthStore } from "../../store/authStore";
-import { Icon } from "../ui/Icon";
+import { Logo } from "../ui/Logo";
 
 // Oturum açık ama anahtarlar kilitliyse parola ile açar.
 export function UnlockGate() {
@@ -24,9 +24,7 @@ export function UnlockGate() {
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4 py-10">
       <form onSubmit={submit} className="w-full max-w-sm">
-        <span className="flex h-11 w-11 items-center justify-center border border-line bg-surface2 text-primary">
-          <Icon name="lock" size={20} />
-        </span>
+        <Logo size={44} />
         <h2 className="t-title mt-4">Mesajlar kilitli</h2>
         <p className="mt-1 text-[15px] text-muted">
           {user ? `@${user.username}` : "Hesabınız"} için anahtarı açmak üzere şifrenizi girin. Bu cihazda anahtar yoksa şifrenizle yeni anahtar oluşturulur.

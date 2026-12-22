@@ -3,6 +3,7 @@ import { useAuthStore } from "../../store/authStore";
 import { useDb } from "../../hooks/useDb";
 import { Icon, type IconName } from "../ui/Icon";
 import { Avatar } from "../ui/Avatar";
+import { Logo } from "../ui/Logo";
 import { unreadTotal } from "../../lib/db";
 
 const NAV_ITEMS: { to: string; label: string; icon: IconName; end: boolean }[] = [
@@ -20,7 +21,8 @@ export function Sidebar() {
   return (
     <aside className="hidden w-64 shrink-0 flex-col border-r border-line bg-surface md:flex">
       <div className="flex h-14 items-center justify-between gap-2 border-b border-line px-4">
-        <p className="font-display text-lg font-semibold leading-none tracking-tight">
+        <p className="flex items-center gap-2 font-display text-lg font-semibold leading-none tracking-tight">
+          <Logo size={32} />
           CelalMessenger
         </p>
       </div>

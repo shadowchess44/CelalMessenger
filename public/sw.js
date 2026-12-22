@@ -1,9 +1,9 @@
 /* CelalMessenger servis çalışanı: bildirim gösterir, çevrimdışı yedek sağlar. */
 
-const CACHE_VERSION = "celal-v3";
+const CACHE_VERSION = "celal-v4";
 // GitHub Pages proje adresi /depo-adi/ gibi bir alt yolda çalışabilir. Kapsam bu alt yolu temsil eder.
 const BASE = self.registration.scope;
-const SHELL = [BASE, `${BASE}index.html`, `${BASE}favicon.svg`];
+const SHELL = [BASE, `${BASE}index.html`, `${BASE}favicon.svg`, `${BASE}icon-192.png`, `${BASE}icon-512.png`];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -85,8 +85,8 @@ self.addEventListener("push", (event) => {
       if (!focused) {
         await self.registration.showNotification(data.title, {
           body: data.body,
-          icon: "/favicon.svg",
-          badge: "/favicon.svg",
+          icon: `${BASE}icon-192.png`,
+          badge: `${BASE}icon-192.png`,
           data: { url: data.url && data.url !== "/" ? data.url : BASE },
         });
       }

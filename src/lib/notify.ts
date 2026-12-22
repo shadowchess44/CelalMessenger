@@ -36,5 +36,5 @@ export async function requestBrowserNotifications(): Promise<boolean> {
 export function showBrowserNotification(title: string, body: string): void {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   if (!document.hidden) return;
-  new Notification(title, { body, icon: "/favicon.svg" });
+  new Notification(title, { body, icon: `${import.meta.env.BASE_URL ?? "/"}icon-192.png` });
 }
