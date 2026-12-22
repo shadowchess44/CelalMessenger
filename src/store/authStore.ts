@@ -69,6 +69,7 @@ async function recoverSessionFromCloud(): Promise<UserProfile | null> {
       avatarEmoji: remoteUser.avatarEmoji,
       avatarBg: remoteUser.avatarBg,
       bio: remoteUser.bio,
+      hiddenChats: remoteUser.hiddenChats,
       status: remoteUser.status,
       role: remoteUser.role,
       accountVisibility: (remoteUser.accountVisibility as "private" | "public") ?? "private",
@@ -216,6 +217,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
               avatarEmoji: remoteUser.avatarEmoji,
               avatarBg: remoteUser.avatarBg,
               bio: remoteUser.bio,
+              hiddenChats: remoteUser.hiddenChats,
               status: remoteUser.status,
               role: remoteUser.role,
               accountVisibility: (remoteUser.accountVisibility as "private" | "public") ?? "private",
@@ -307,43 +309,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch {
       return { ok: false, error: "Parola yanlış." };
     }
-    try {
-      const pair = await generateIdentityKeyPair();
-      const signingPair = await generateSigningKeyPair();
-      const publicKey = await exportPublicKey(pair);
-      const signingPublicKey = await exportSigningPublicKey(signingPair);
-      const newVault = await createIdentityVault(
-        { ecdh: await exportPrivateKey(pair), ecdsa: await exportSigningPrivateKey(signingPair) },
-        password,
-      );
-      await saveVault(user.uid, newVault);
-      updateLocalDb((draft) => {
-        const record = draft.users[user.uid];
-        if (record) {
-          record.publicKey = publicKey;
-          record.signingPublicKey = signingPublicKey;
-          record.keyVault = JSON.stringify(newVault);
-        } else {
-          draft.users[user.uid] = {
-            profile: user,
-            publicKey,
-            signingPublicKey,
-            passwordHash: "",
-            passwordSalt: "",
-          };
-        }
-        draft.sessionUid = user.uid;
-      });
-      set({ privateKey: pair.privateKey, signingKey: signingPair.privateKey, error: null });
-      useUiStore.getState().push({
-        title: "Yeni anahtar oluşturuldu",
-        message: "Bu cihaz için yeni mesaj anahtarı üretildi. Eski mesajlar bu cihazda okunamayabilir.",
-      });
-      void startCloudSync(user.uid);
-      return { ok: true };
-    } catch {
-      return { ok: false, error: "Anahtar oluşturulamadı." };
-    }
+    return {
+      ok: false,
+      error:
+        "Bu hesap için paylaşılan anahtar bulunamadı. Anahtarı oluşturduğunuz cihazdan giriş yapın veya parolanızı kontrol edin.",
+    };
   },
 
   lock: () => set({ privateKey: null, signingKey: null }),
