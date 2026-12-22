@@ -52,6 +52,7 @@ function buildProfile(uid: string, email: string, username: string): UserProfile
     bio: "",
     status: "online",
     role: "user",
+    accountVisibility: "private",
     createdAt: nowIso(),
     lastSeenAt: nowIso(),
   };
@@ -85,7 +86,6 @@ export async function registerUser(
     throw new AppError("Bu e-posta ile bir hesap var.");
   }
 
-  // Kimlik anahtarları cihazda üretilir: biri şifreleme, biri imza için.
   const pair = await generateIdentityKeyPair();
   const signingPair = await generateSigningKeyPair();
   const publicKey = await exportPublicKey(pair);
@@ -98,7 +98,6 @@ export async function registerUser(
   const passwordSalt = toBase64(randomBytes(16));
   const passwordHash = await hashPassword(input.password, passwordSalt, PBKDF2_ITERATIONS);
 
-  // Bulut modunda kimlik Firebase'den gelir; yerel modda rastgele üretilir.
   const uid = options?.uid ?? uuid();
   const profile = buildProfile(uid, email, username);
   const record: StoredUser = {
@@ -111,7 +110,6 @@ export async function registerUser(
     keyVault: JSON.stringify(vault),
   };
 
-  // Kasa önce yazılır: yazma başarısız olursa yarım kalmış yerel hesap oluşmaz.
   await saveVault(uid, vault);
 
   update((draft) => {
@@ -150,7 +148,6 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
     if (!vault) throw new Error("vault");
     keys = await openIdentityVault(vault, password);
   } catch {
-    // Yönetici hesabı mesaj anahtarı olmadan da yönetim panelini açabilsin.
     if (record.profile.role !== "admin") {
       throw new AppError("Bu cihazda mesaj anahtarı yok. Bu hesap başka bir cihazda açılmış.");
     }
@@ -168,14 +165,12 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
   };
 }
 
-/** Sayfa yenilendiğinde oturumu geri yükler; özel anahtarlar kilitli kalır. */
 export function restoreSession(): UserProfile | null {
   const data = getSnapshot();
   if (!data.sessionUid) return null;
   return data.users[data.sessionUid]?.profile ?? null;
 }
 
-/** Kilitli oturumda parola ile anahtarları açar. */
 export async function unlockPrivateKey(
   uid: string,
   password: string,
@@ -190,7 +185,6 @@ export async function unlockPrivateKey(
   if (!vault) throw new AppError("Bu cihazda anahtar bulunamadı.");
   try {
     const keys = await openIdentityVault(vault, password);
-    // Parola kasayı açtığı için ayrıca özet denetimi gerekmez.
     return keys;
   } catch {
     recordFailure(`unlock:${uid}`);
@@ -209,7 +203,7 @@ export function logoutUser(): void {
 
 export function updateProfile(
   uid: string,
-  patch: Partial<Pick<UserProfile, "avatarEmoji" | "avatarBg" | "bio" | "status">>,
+  patch: Partial<Pick<UserProfile, "avatarEmoji" | "avatarBg" | "bio" | "status" | "accountVisibility">>,
 ): void {
   if (requireSession() !== uid) throw new AppError("Sadece kendi profilinizi değiştirebilirsiniz.");
   update((draft) => {
@@ -219,10 +213,6 @@ export function updateProfile(
   });
 }
 
-/**
- * İlk yöneticiyi atar. Kurulum kodu, oturum sahibi ve parola birlikte gerekir.
- * Yönetici zaten varsa yeni atama yapılmaz.
- */
 export async function claimAdmin(uid: string, password: string, setupCode: string): Promise<UserProfile> {
   if (!adminSetupAvailable()) {
     throw new AppError("Yönetici kurulum kodu tanımlı değil. Site ayarlarına ekleyin.");

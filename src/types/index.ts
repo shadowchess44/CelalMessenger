@@ -22,6 +22,7 @@ export interface UserProfile {
   bio: string;
   status: UserStatus;
   role: UserRole;
+  accountVisibility: "private" | "public";
   createdAt: string;
   lastSeenAt: string;
 }
