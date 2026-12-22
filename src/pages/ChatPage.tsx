@@ -27,7 +27,7 @@ import {
   unreadCount,
 } from "../lib/chats";
 import { getProfile, update as updateDb } from "../lib/db";
-import { dayLabel, timeLabel } from "../lib/format";
+import { dayLabel, timeLabel, fullDateLabel } from "../lib/format";
 import { toTurkishError } from "../lib/errors";
 import { MESSAGE_MAX_LENGTH } from "../lib/security";
 import { STATUS_LABELS, effectiveStatus, statusMeta } from "../lib/avatars";
@@ -54,6 +54,8 @@ export function ChatPage() {
   const [invitees, setInvitees] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
+  const [infoMessage, setInfoMessage] = useState<DecryptedMessage | null>(null);
+  const longPressTimer = useRef<number | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -344,6 +346,21 @@ export function ChatPage() {
                       </p>
                     )}
                     <div
+                      onContextMenu={(event) => {
+                        event.preventDefault();
+                        setInfoMessage(message);
+                      }}
+                      onTouchStart={() => {
+                        longPressTimer.current = window.setTimeout(() => setInfoMessage(message), 500);
+                      }}
+                      onTouchMove={() => {
+                        if (longPressTimer.current) window.clearTimeout(longPressTimer.current);
+                        longPressTimer.current = null;
+                      }}
+                      onTouchEnd={() => {
+                        if (longPressTimer.current) window.clearTimeout(longPressTimer.current);
+                        longPressTimer.current = null;
+                      }}
                       className={[
                         "relative inline-block border px-3.5 py-2.5 text-left text-base leading-relaxed",
                         mine
@@ -535,6 +552,33 @@ export function ChatPage() {
         </div>
       </Modal>
 
+      <Modal open={infoMessage !== null} onClose={() => setInfoMessage(null)} title="Mesaj bilgisi">
+        {infoMessage && (
+          <div className="space-y-2 text-[15px]">
+            <p>
+              <span className="text-muted">Gönderen:</span>{" "}
+              {infoMessage.senderUid === user?.uid
+                ? "Siz"
+                : (getProfile(infoMessage.senderUid)?.username ?? "Bilinmeyen")}
+            </p>
+            <p>
+              <span className="text-muted">Saat:</span> {fullDateLabel(infoMessage.timestamp)}
+            </p>
+            {infoMessage.senderUid === user?.uid && !infoMessage.deleted && (
+              <p>
+                <span className="text-muted">Durum:</span>{" "}
+                {readByOthers(infoMessage.timestamp) ? "Okundu" : "Gönderildi"}
+              </p>
+            )}
+            {!infoMessage.deleted && (
+              <p>
+                <span className="text-muted">İmza:</span>{" "}
+                {infoMessage.verified ? "Doğrulandı" : "Doğrulanamadı"}
+              </p>
+            )}
+          </div>
+        )}
+      </Modal>
       <Modal open={inviteOpen} onClose={() => setInviteOpen(false)} title="Üye davet et">
         {inviteCandidates.length === 0 ? (
           <p className="text-[15px] text-muted">Davet edilecek arkadaş yok.</p>
