@@ -44,3 +44,20 @@
 3. Firebase: repo Settings → Secrets → `FIREBASE_SERVICE_ACCOUNT` ekle; Actions → "firebase-hosting-merge" → Run workflow.
 4. https://celalmessenger.web.app açılıyor mu.
 5. Worker CORS: worker ALLOWED_ORIGINS env'ine `https://freebuff.site` eklendi (Cloudflare API ile); doğrulandı (OPTIONS 204).
+
+## 26. Profil kaydı düzeltmesi (2026-12-22)
+
+### Sebep
+- Worker CORS'u freebuff önizleme adresini (`pv-...freebuff.site`) reddediyordu; `/api/sync` preflight 403 dönüyordu, profil değişiklikleri buluta hiç ulaşmıyordu.
+- İstemci tarafında profil kaydı yerelde yapılıyordu ama bulut eşitlemesi tetiklenmiyordu; hatalar sessizce yutuluyordu.
+
+### Değişiklikler
+- Worker `isAllowedOrigin`: `*.freebuff.site`, `*.github.io`, `*.web.app` + açık liste.
+- `src/lib/cloud/sync.ts`: `flushCloudSync()` eklendi (anında eşitleme).
+- `src/pages/ProfilePage.tsx`: `save()` async; bulut eşitleme hatası `setError` ile görünür; başarı toast.
+- Diğer kaydetme akışları (sohbet ayarları, okul anahtarı, bildirim) kontrol edildi; yalnızca profil akışı etkilendi.
+
+### Test
+- `npm test` (test dosyası yok, passWithNoTests), `tsc --noEmit`, `npm run build` yeşil; bundle `index-DEhaYK5Z.js`.
+- Worker `/api/health` ok; preflight 204 + eşleşen allow-origin.
+- Profil upsert + `/api/state` round-trip (curl) başarılı; bio kalıcı.
