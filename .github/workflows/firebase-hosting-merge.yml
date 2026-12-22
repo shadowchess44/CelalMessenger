@@ -7,10 +7,28 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout firebase-host branch
+      - name: Kodu al
         uses: actions/checkout@v4
         with:
-          ref: firebase-host
+          ref: main
+
+      - name: Node kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Bagimliliklari kur
+        run: npm install
+
+      - name: Derle
+        env:
+          VITE_BASE_PATH: /
+          VITE_CLOUD_API_URL: ${{ secrets.VITE_CLOUD_API_URL }}
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_VAPID_PUBLIC_KEY: ${{ secrets.VITE_VAPID_PUBLIC_KEY }}
+          VITE_ADMIN_SETUP_CODE: ${{ secrets.VITE_ADMIN_SETUP_CODE }}
+        run: npm run build
 
       - name: Check FIREBASE_SERVICE_ACCOUNT secret
         env:
