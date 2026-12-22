@@ -117,8 +117,10 @@ export function openDirectChat(a: string, b: string): Chat {
   const existing = getSnapshot().chats[directChatId(a, b)];
   if (existing) return existing;
   if (!getUser(b)) throw new AppError("Kullanıcı bulunamadı.");
+  const target = getUser(b);
   const friend = friendshipBetween(a, b);
-  if (!friend || friend.status !== "accepted") {
+  const isPublic = target?.profile.accountVisibility === "public";
+  if (!isPublic && (!friend || friend.status !== "accepted")) {
     throw new AppError("Sohbet açmak için önce arkadaşlık isteği kabul edilmeli.");
   }
   const id = directChatId(a, b);
