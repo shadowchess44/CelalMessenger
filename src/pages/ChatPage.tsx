@@ -20,6 +20,7 @@ import {
   inviteToGroup,
   leaveGroup,
   deleteGroup,
+  hideChat,
   markRead,
   reportChat,
   sendMessage,
@@ -49,6 +50,7 @@ export function ChatPage() {
   const [search, setSearch] = useState<string | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [reportReason, setReportReason] = useState("");
   const [invitees, setInvitees] = useState<string[]>([]);
@@ -374,7 +376,7 @@ export function ChatPage() {
                       ) : message.failed ? (
                         <span className="flex items-center gap-1.5 italic">
                           <Icon name="alert" size={16} />
-                          Okunamıyor (anahtar bu cihazda yok)
+                          Bu mesaj bu cihazda açılamadı. Anahtarınızı parolanızla açmayı deneyin.
                         </span>
                       ) : (
                         <span className="whitespace-pre-wrap break-words">{message.text}</span>
@@ -549,6 +551,53 @@ export function ChatPage() {
               {isCreator ? "Grubu sil" : "Gruptan ayrıl"}
             </button>
           )}
+          {chat.type === "direct" && (
+            <button
+              type="button"
+              onClick={() => {
+                setReportOpen(false);
+                setDeleteOpen(true);
+              }}
+              className="btn-outline w-full border-danger/50 text-danger hover:bg-danger/10"
+            >
+              <Icon name="trash" size={18} />
+              Sohbeti sil
+            </button>
+          )}
+        </div>
+      </Modal>
+
+      <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} title="Sohbeti sil">
+        <div className="space-y-4">
+          <p className="text-[15px] text-muted">
+            Bu sohbet sizin için silinecek. Karşı tarafın mesajları etkilenmez; yeni mesaj
+            gelirse sohbet taze olarak görünür.
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setDeleteOpen(false)}
+              className="btn-outline flex-1"
+            >
+              İptal
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  hideChat(chat.id, user.uid);
+                  setDeleteOpen(false);
+                  pushToast({ title: "Sohbet silindi" });
+                  navigate("/");
+                } catch (err) {
+                  setError(toTurkishError(err));
+                }
+              }}
+              className="btn-primary flex-1 bg-danger border-danger hover:bg-danger/90"
+            >
+              Sil
+            </button>
+          </div>
         </div>
       </Modal>
 
