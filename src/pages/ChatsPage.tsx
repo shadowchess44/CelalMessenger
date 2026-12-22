@@ -138,7 +138,7 @@ export function ChatsPage() {
             className="mb-4 flex w-full items-center gap-3 border-l-4 border-l-primary bg-surface px-3 py-3 text-left"
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center border border-line bg-surface2 text-primary">
-              <Icon name="users" size={20} />
+              <Icon name="userPlus" size={20} />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-semibold">
