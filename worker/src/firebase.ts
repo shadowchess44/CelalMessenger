@@ -123,7 +123,7 @@ export async function verifyFirebaseToken(
 
     return { uid: claims.sub, email: (claims.email ?? "").toLowerCase(), emailVerified: claims.email_verified === true };
   } catch {
-    return false;
+    return null;
   }
 }
 
