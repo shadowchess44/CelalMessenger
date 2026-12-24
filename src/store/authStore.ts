@@ -78,6 +78,15 @@ async function recoverSessionFromCloud(): Promise<UserProfile | null> {
     };
     updateLocalDb((draft) => {
       const existing = draft.users[uid];
+    if (existing && JSON.stringify(existing.publicKey) !== JSON.stringify(remoteUser.publicKey)) {
+      try {
+        useUiStore.getState().push({
+          title: "Anahtar değişikliği algılandı",
+          message: "Hesabınızın açık anahtarı uzak sunucuda değişti. Güvenliğiniz için oturumu kontrol edin.",
+        });
+      } catch {
+      }
+    }
       draft.users[uid] = {
         profile,
         publicKey: remoteUser.publicKey ?? existing?.publicKey ?? ({ kty: "EC" } as JsonWebKey),

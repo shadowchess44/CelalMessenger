@@ -21,7 +21,7 @@ import { createSchoolKey, downloadSchoolKey, openSchoolKeyFile, schoolKeyFileNam
 import { toTurkishError } from "../lib/errors";
 import { fullDateLabel, timeLabel } from "../lib/format";
 import { cloudEnabled } from "../lib/cloud/config";
-import { claimAdminRemote, fetchAdminEscrow, fetchAdminMessages } from "../lib/cloud/api";
+import { claimAdminRemote, fetchAdminMessages } from "../lib/cloud/api";
 import { Icon } from "../components/ui/Icon";
 import type { DecryptedMessage } from "../types";
 
@@ -378,13 +378,9 @@ function MessagesViewer({
     event.preventDefault();
     setBusy(true);
     try {
-      let source = fileText;
-      if (cloudEnabled && !source) {
-        const remote = await fetchAdminEscrow();
-        if (remote.escrow) source = remote.escrow;
-      }
+      const source = fileText;
       if (!source) {
-        onError(cloudEnabled ? "Sunucuda yönetim anahtarı yedeği yok. Anahtar dosyasını seçin." : "Anahtar dosyasını seçin.");
+        onError("Anahtar dosyasını seçin.");
         return;
       }
       const opened = await openSchoolKeyFile(source, password);
