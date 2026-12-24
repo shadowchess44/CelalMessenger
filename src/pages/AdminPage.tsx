@@ -20,9 +20,8 @@ import {
 import { createSchoolKey, downloadSchoolKey, openSchoolKeyFile, schoolKeyFileName } from "../crypto/school";
 import { toTurkishError } from "../lib/errors";
 import { fullDateLabel, timeLabel } from "../lib/format";
-import { adminSetupAvailable } from "../lib/security";
 import { cloudEnabled } from "../lib/cloud/config";
-import { claimAdminRemote, fetchAdminEscrow, fetchAdminKeyPassword, fetchAdminMessages } from "../lib/cloud/api";
+import { claimAdminRemote, fetchAdminEscrow, fetchAdminMessages } from "../lib/cloud/api";
 import { Icon } from "../components/ui/Icon";
 import type { DecryptedMessage } from "../types";
 
@@ -282,7 +281,6 @@ function ClaimAdmin() {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const available = adminSetupAvailable();
 
   if (!user) return null;
 
@@ -312,12 +310,6 @@ function ClaimAdmin() {
         <p className="mt-1.5 text-[15px] text-muted">
           Bu hesabı okul yöneticisi yapın. İşlem için hesabınızın şifresi ve site kurulum kodu gerekir.
         </p>
-
-        {!available && (
-          <p className="mt-4 border-l-4 border-danger bg-surface px-3 py-2 text-sm text-danger">
-            Kurulum kodu tanımlı değil. Site ayarlarına VITE_ADMIN_SETUP_CODE ekleyin.
-          </p>
-        )}
 
         <label htmlFor="admin-password" className="label mb-1.5 mt-4 block">
           Hesap şifreniz
@@ -351,7 +343,7 @@ function ClaimAdmin() {
           </p>
         )}
 
-        <button type="submit" disabled={busy || !available} className="btn-primary mt-4 w-full">
+        <button type="submit" disabled={busy} className="btn-primary mt-4 w-full">
           {busy ? "Denetleniyor…" : "Yönetici yap"}
         </button>
         <Link to="/" className="btn-ghost mt-1 w-full text-sm">
@@ -382,29 +374,6 @@ function MessagesViewer({
   const [busy, setBusy] = useState(false);
   const [autoTried, setAutoTried] = useState(false);
 
-  useEffect(() => {
-    if (!cloudEnabled || autoTried || privateKey) return;
-    setAutoTried(true);
-    void (async () => {
-      setBusy(true);
-      try {
-        let source = fileText;
-        const remote = await fetchAdminEscrow();
-        if (remote.escrow) source = remote.escrow;
-        if (!source) return;
-        const unlockPassword = await fetchAdminKeyPassword();
-        const opened = await openSchoolKeyFile(source, unlockPassword);
-        setPrivateKeyState(opened.privateKey);
-        setSchoolSessionKey(opened.privateKey);
-        onError(null);
-        if (user) addAuditLog(user.uid, "unlock", null);
-      } catch {
-      } finally {
-        setBusy(false);
-      }
-    })();
-  }, [autoTried, privateKey, fileText, user]);
-
   async function unlock(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -418,16 +387,7 @@ function MessagesViewer({
         onError(cloudEnabled ? "Sunucuda yönetim anahtarı yedeği yok. Anahtar dosyasını seçin." : "Anahtar dosyasını seçin.");
         return;
       }
-      let unlockPassword = password;
-      if (cloudEnabled && !unlockPassword.trim()) {
-        try {
-          unlockPassword = await fetchAdminKeyPassword();
-        } catch {
-          onError("Yönetim anahtarı parolası alınamadı.");
-          return;
-        }
-      }
-      const opened = await openSchoolKeyFile(source, unlockPassword);
+      const opened = await openSchoolKeyFile(source, password);
       setPrivateKeyState(opened.privateKey);
       setSchoolSessionKey(opened.privateKey);
       setPassword("");
@@ -483,9 +443,7 @@ function MessagesViewer({
       <form onSubmit={unlock} className="card p-4">
         <h2 className="section-title">Yönetim anahtarı</h2>
         <p className="mt-1.5 text-sm text-muted">
-          {cloudEnabled
-            ? "Bulut modunda parola sunucudan alınır; doğrudan kilidi açabilirsiniz."
-            : "Anahtar dosyasını ve yönetim parolasını girin."}
+          Anahtar dosyasını ve yönetim parolasını girin.
         </p>
         <label htmlFor="admin-key-password" className="label mb-1.5 mt-4 block">
           Yönetim parolası
@@ -497,7 +455,7 @@ function MessagesViewer({
           autoComplete="off"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          required={!cloudEnabled}
+          required
         />
         <label htmlFor="admin-key-file" className="label mb-1.5 mt-3 block">
           Anahtar dosyası (yedek, isteğe bağlı)
@@ -671,7 +629,7 @@ function SchoolKeyPanel() {
           {error}
         </p>
       )}
-      <button type="submit" disabled={busy} className="btn-primary mt-3 w-full">
+      <button type="submit" disabled={busy} className="btn-primary mt-4 w-full">
         {busy ? "Oluşturuluyor…" : "Anahtar oluştur"}
       </button>
     </form>
