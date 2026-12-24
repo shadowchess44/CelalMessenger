@@ -150,11 +150,6 @@ export async function fetchAdminEscrow(): Promise<{ publicKey: JsonWebKey | null
   });
 }
 
-export async function fetchAdminKeyPassword(): Promise<string> {
-  const data = await request<{ password: string }>("/api/admin/key-password", { method: "GET" });
-  return data.password;
-}
-
 export async function fetchAdminMessages(chatId?: string): Promise<AdminMessageData> {
   const query = chatId ? `?chatId=${encodeURIComponent(chatId)}` : "";
   return request<AdminMessageData>(`/api/admin/messages${query}`, { method: "GET" });
