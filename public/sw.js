@@ -1,6 +1,6 @@
 /* CelalMessenger servis çalışanı: bildirim gösterir, çevrimdışı yedek sağlar. */
 
-const CACHE_VERSION = "celal-v4";
+const CACHE_VERSION = "celal-v5";
 // GitHub Pages proje adresi /depo-adi/ gibi bir alt yolda çalışabilir. Kapsam bu alt yolu temsil eder.
 const BASE = self.registration.scope;
 const SHELL = [BASE, `${BASE}index.html`, `${BASE}favicon.svg`, `${BASE}icon-192.png`, `${BASE}icon-512.png`];
