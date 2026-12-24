@@ -1,7 +1,6 @@
 /* CelalMessenger servis çalışanı: bildirim gösterir, çevrimdışı yedek sağlar. */
 
 const CACHE_VERSION = "celal-v5";
-// GitHub Pages proje adresi /depo-adi/ gibi bir alt yolda çalışabilir. Kapsam bu alt yolu temsil eder.
 const BASE = self.registration.scope;
 const SHELL = [BASE, `${BASE}index.html`, `${BASE}favicon.svg`, `${BASE}icon-192.png`, `${BASE}icon-512.png`];
 
@@ -27,7 +26,6 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Sayfa gezintileri: önce ağ, başarısızsa önbellekteki kabuk.
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
@@ -50,7 +48,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Statik varlıklar: önce önbellek, sonra ağ.
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;
@@ -72,7 +69,6 @@ self.addEventListener("push", (event) => {
   try {
     if (event.data) data = { ...data, ...event.data.json() };
   } catch {
-    // Gövde okunamazsa varsayılan metin kullanılır.
   }
   event.waitUntil(
     (async () => {

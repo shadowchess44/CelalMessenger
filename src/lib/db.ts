@@ -66,7 +66,13 @@ function loadData(): Data {
     if (!raw) return emptyData();
     const parsed = JSON.parse(raw) as Partial<Data>;
     if (parsed.version !== 3) return emptyData();
-    return { ...emptyData(), ...parsed };
+    const data = { ...emptyData(), ...parsed } as Data;
+    for (const user of Object.values(data.users)) {
+      const lower = (user.profile.usernameLower || user.profile.username || "").trim().toLowerCase();
+      if (lower && !data.usernames[lower]) data.usernames[lower] = user.profile.uid;
+      user.profile.usernameLower = lower || user.profile.usernameLower;
+    }
+    return data;
   } catch {
     return emptyData();
   }
@@ -79,7 +85,6 @@ function persist(): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    // Kota dolu olsa bile bellek içi oturum devam eder.
   }
 }
 

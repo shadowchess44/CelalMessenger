@@ -15,6 +15,8 @@ import {
 } from "../../lib/chats";
 import { toTurkishError } from "../../lib/errors";
 import { GROUP_NAME_MAX_LENGTH } from "../../lib/security";
+import { cloudEnabled } from "../../lib/cloud/config";
+import { refreshNow } from "../../lib/cloud/sync";
 import { useUiStore } from "../../store/uiStore";
 import { STATUS_LABELS, effectiveStatus, statusMeta } from "../../lib/avatars";
 
@@ -34,6 +36,14 @@ export function NewChatModal({ open, onClose, onOpenChat, initialTab }: Props) {
     if (open) setTab(initialTab ?? "search");
   }, [open, initialTab]);
   const [query, setQuery] = useState("");
+  useEffect(() => {
+    if (!open || !cloudEnabled) return;
+    refreshNow();
+  }, [open]);
+  useEffect(() => {
+    if (!open || !cloudEnabled || query.trim().length < 2) return;
+    refreshNow();
+  }, [query, open]);
   const searchResults = useMemo(() => (user ? searchUsers(query, user.uid) : []), [query, user, db]);
   const [groupName, setGroupName] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
@@ -229,7 +239,7 @@ export function NewChatModal({ open, onClose, onOpenChat, initialTab }: Props) {
       {tab === "requests" && (
         <div className="space-y-2">
           {incoming.length === 0 && outgoing.length === 0 && (
-            <div className="border border-dashed border-line px-4 py-8 text-center">
+            <div className="border border-dashed border-line px-4 py-6 text-center">
               <p className="text-[15px] font-medium">İstek yok.</p>
             </div>
           )}
@@ -309,7 +319,7 @@ export function NewChatModal({ open, onClose, onOpenChat, initialTab }: Props) {
               className="field"
               placeholder="Örn. 10-B Sınıfı"
               value={groupName}
-              onChange={(event) => setGroupName(event.target.value)}
+              onChange={(event) => setQuery(event.target.value)}
               maxLength={GROUP_NAME_MAX_LENGTH}
             />
           </div>
