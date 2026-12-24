@@ -151,7 +151,7 @@ function messageOp(id: string, chatId: string, senderUid: string, wrappedForScho
       wrappedKeys: {},
       wrappedKeyForSchool: wrappedForSchool,
       signature: null,
-      timestamp: "2026-01-01T00:00:00.000Z",
+      timestamp: new Date().toISOString(),
       deleted: false,
     },
   };
@@ -174,6 +174,7 @@ const validEscrow = JSON.stringify({
 
 describe("Worker yetki denetimleri", () => {
   beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ success: true }) })));
     sqlite = new DatabaseSync(":memory:");
     sqlite.exec(schema);
     const d1 = makeD1(sqlite);
@@ -192,6 +193,7 @@ describe("Worker yetki denetimleri", () => {
       FIREBASE_API_KEY: "key",
       ALLOWED_ORIGINS: "http://localhost:3000",
       ADMIN_SETUP_CODE: "cok-gizli-kurulum-kodu-1234",
+      TURNSTILE_SECRET_KEY: "test-turnstile-secret",
       VAPID_PUBLIC_KEY: "BHeNu3OS9lUM2oh2ocG-iTCsmM6yoSZMpGuyfKsAhiKRBvGqQkH8VSv8Y6pJ3piGrzg1iGkbCB14UEFuilK5qD0",
       VAPID_PRIVATE_KEY: "QzfF_DZp6ix3Q2Vp1y8J1SjUYrA7Mh2b4t0g3p-ooBo",
       VAPID_SUBJECT: "mailto:test@okul.edu.tr",
@@ -200,6 +202,7 @@ describe("Worker yetki denetimleri", () => {
 
   it("kullanıcı e-postası istemciye yazılan değerden değil kimlikten gelir, başkalarının e-postası gizlenir", async () => {
     await seed();
+    await addFriend("tok_a", "u_a", "tok_b", "u_b");
     const data = await state("tok_a");
     const ali = data.users.find((user: Json) => user.uid === "u_a");
     const berk = data.users.find((user: Json) => user.uid === "u_b");
@@ -345,17 +348,19 @@ describe("Worker yetki denetimleri", () => {
     const missingRow = await call("tok_d", "POST", "/api/admin/claim", {
       password: "dogru",
       code: "cok-gizli-kurulum-kodu-1234",
+      turnstileToken: "ok",
     });
     expect(missingRow.status).toBe(400);
     expect(missingRow.data.error).toContain("Profil");
 
     await sync("tok_d", [profileOp("u_d", "deniz")]);
-    const wrongCode = await call("tok_d", "POST", "/api/admin/claim", { password: "dogru", code: "yanlis" });
+    const wrongCode = await call("tok_d", "POST", "/api/admin/claim", { password: "dogru", code: "yanlis", turnstileToken: "ok" });
     expect(wrongCode.status).toBe(400);
 
     const claimed = await call("tok_d", "POST", "/api/admin/claim", {
       password: "dogru",
       code: "cok-gizli-kurulum-kodu-1234",
+      turnstileToken: "ok",
     });
     expect(claimed.status).toBe(200);
     const d = (await state("tok_d")).users.find((user: Json) => user.uid === "u_d");
@@ -365,6 +370,7 @@ describe("Worker yetki denetimleri", () => {
     const second = await call("tok_e", "POST", "/api/admin/claim", {
       password: "dogru",
       code: "cok-gizli-kurulum-kodu-1234",
+      turnstileToken: "ok",
     });
     expect(second.status).toBe(409);
   });
@@ -473,6 +479,7 @@ describe("Worker yetki denetimleri", () => {
 
 describe("Push aboneliği", () => {
   beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ success: true }) })));
     sqlite = new DatabaseSync(":memory:");
     sqlite.exec(schema);
     const d1 = makeD1(sqlite);
@@ -491,6 +498,7 @@ describe("Push aboneliği", () => {
       FIREBASE_API_KEY: "key",
       ALLOWED_ORIGINS: "http://localhost:3000",
       ADMIN_SETUP_CODE: "cok-gizli-kurulum-kodu-1234",
+      TURNSTILE_SECRET_KEY: "test-turnstile-secret",
       VAPID_PUBLIC_KEY: "BHeNu3OS9lUM2oh2ocG-iTCsmM6yoSZMpGuyfKsAhiKRBvGqQkH8VSv8Y6pJ3piGrzg1iGkbCB14UEFuilK5qD0",
       VAPID_PRIVATE_KEY: "QzfF_DZp6ix3Q2Vp1y8J1SjUYrA7Mh2b4t0g3p-ooBo",
       VAPID_SUBJECT: "mailto:test@okul.edu.tr",
