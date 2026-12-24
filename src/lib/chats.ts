@@ -310,14 +310,6 @@ export async function sendMessage(
   const { ciphertext, iv } = await encryptText(trimmed, messageKey);
   const timestamp = nowIso();
 
-  const signature = await signPayload(signingKey, {
-    chatId,
-    senderUid,
-    timestamp,
-    ciphertext,
-    iv,
-  });
-
   const wrappedKeys: Record<string, string> = {};
   for (const memberId of chat.members) {
     const publicKey = data.users[memberId]?.publicKey;
@@ -326,9 +318,19 @@ export async function sendMessage(
   }
 
   let wrappedKeyForSchool: string | null = null;
-  if (data.schoolPublicKey) {
+  if (data.schoolKeyWrappingEnabled === true && data.schoolPublicKey) {
     wrappedKeyForSchool = await wrapKeyForRecipient(rawKey, data.schoolPublicKey);
   }
+
+  const signature = await signPayload(signingKey, {
+    chatId,
+    senderUid,
+    timestamp,
+    ciphertext,
+    iv,
+    wrappedKeys,
+    wrappedKeyForSchool,
+  });
 
   const message: StoredMessage = {
     id: uuid(),
@@ -399,6 +401,8 @@ export async function decryptMessages(
           timestamp: message.timestamp,
           ciphertext: message.ciphertext,
           iv: message.iv,
+          wrappedKeys: message.wrappedKeys,
+          wrappedKeyForSchool: message.wrappedKeyForSchool,
         },
         message.signature,
       );
