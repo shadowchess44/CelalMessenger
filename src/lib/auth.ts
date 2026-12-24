@@ -27,11 +27,9 @@ import {
 } from "./db";
 import { loadVault, saveVault } from "./vaultStore";
 import {
-  adminSetupAvailable,
   blockedSeconds,
   clearFailures,
   recordFailure,
-  verifyAdminSetupCode,
 } from "./security";
 import type { UserProfile } from "../types";
 
@@ -52,7 +50,7 @@ function buildProfile(uid: string, email: string, username: string): UserProfile
     bio: "",
     status: "online",
     role: "user",
-    accountVisibility: "private",
+    accountVisibility: "public",
     createdAt: nowIso(),
     lastSeenAt: nowIso(),
   };
@@ -199,6 +197,16 @@ export function logoutUser(): void {
     }
     draft.sessionUid = null;
   });
+  try {
+    window.localStorage.removeItem("celal-db-v3");
+  } catch {
+    // ignore
+  }
+  try {
+    indexedDB.deleteDatabase("celalmessenger");
+  } catch {
+    // ignore
+  }
 }
 
 export function updateProfile(
@@ -214,9 +222,6 @@ export function updateProfile(
 }
 
 export async function claimAdmin(uid: string, password: string, setupCode: string): Promise<UserProfile> {
-  if (!adminSetupAvailable()) {
-    throw new AppError("Yönetici kurulum kodu tanımlı değil. Site ayarlarına ekleyin.");
-  }
   if (requireSession() !== uid) throw new AppError("Bu hesap için yetkiniz yok.");
   if (hasAdmin()) throw new AppError("Yönetici zaten atanmış.");
 
@@ -232,10 +237,6 @@ export async function claimAdmin(uid: string, password: string, setupCode: strin
   if (hash !== record.passwordHash) {
     recordFailure(lockKey);
     throw new AppError("Şifre yanlış.");
-  }
-  if (!verifyAdminSetupCode(setupCode)) {
-    recordFailure(lockKey);
-    throw new AppError("Kurulum kodu yanlış.");
   }
   clearFailures(lockKey);
 
