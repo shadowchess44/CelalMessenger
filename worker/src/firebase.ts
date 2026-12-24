@@ -22,7 +22,7 @@ const CERT_URL =
 
 let certCache: { expires: number; certs: Record<string, string> } = { expires: 0, certs: {} };
 
-function decodeBase64Url(value: string): Uint8Array<ArrayBuffer> {
+function decodeBase64Url(value: string): Uint8Array {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
   const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), "=");
   const binary = atob(padded);
@@ -108,7 +108,7 @@ export async function verifyFirebaseToken(
     const valid = await crypto.subtle.verify(
       "RSASSA-PKCS1-v1_5",
       key,
-      decodeBase64Url(signaturePart),
+      decodeBase64Url(signaturePart) as BufferSource,
       new TextEncoder().encode(`${headerPart}.${payloadPart}`),
     );
     if (!valid) return null;
@@ -121,7 +121,7 @@ export async function verifyFirebaseToken(
     if (typeof claims.exp !== "number" || claims.exp < nowSeconds) return null;
     if (typeof claims.iat !== "number" || claims.iat > nowSeconds + 60) return null;
 
-    return { uid: claims.sub, email: (claims.email ?? "").toLowerCase(), emailVerified: claims.email_verified === true };
+    return { uid: claims.sub, email: (claims.email ?? "").toLowerCase(), emailVerified: claims.emailVerified === true };
   } catch {
     return null;
   }

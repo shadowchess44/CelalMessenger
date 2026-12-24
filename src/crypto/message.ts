@@ -15,12 +15,12 @@ export async function generateMessageKey(): Promise<CryptoKey> {
   ]);
 }
 
-export async function exportMessageKey(key: CryptoKey): Promise<Uint8Array<ArrayBuffer>> {
+export async function exportMessageKey(key: CryptoKey): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.exportKey("raw", key));
 }
 
-export async function importMessageKey(raw: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
-  return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, [
+export async function importMessageKey(raw: Uint8Array): Promise<CryptoKey> {
+  return crypto.subtle.importKey("raw", raw as BufferSource, { name: "AES-GCM" }, false, [
     "encrypt",
     "decrypt",
   ]);
@@ -28,7 +28,7 @@ export async function importMessageKey(raw: Uint8Array<ArrayBuffer>): Promise<Cr
 
 export async function encryptText(text: string, key: CryptoKey): Promise<EncryptedText> {
   const iv = randomBytes(12);
-  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoder.encode(text));
+  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv as BufferSource }, key, encoder.encode(text));
   return { ciphertext: toBase64(ciphertext), iv: toBase64(iv) };
 }
 
@@ -38,9 +38,9 @@ export async function decryptText(
   key: CryptoKey,
 ): Promise<string> {
   const plain = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: fromBase64(iv) },
+    { name: "AES-GCM", iv: fromBase64(iv) as BufferSource },
     key,
-    fromBase64(ciphertext),
+    fromBase64(ciphertext) as BufferSource,
   );
   return decoder.decode(plain);
 }
@@ -56,7 +56,7 @@ interface WrappedPayload {
  * Her sarma için geçici anahtar çifti üretilir; alıcı kendi özel anahtarıyla açar.
  */
 export async function wrapKeyForRecipient(
-  rawKey: Uint8Array<ArrayBuffer>,
+  rawKey: Uint8Array,
   recipientPublicJwk: JsonWebKey,
 ): Promise<string> {
   const recipientKey = await importIdentityPublicKey(recipientPublicJwk);
@@ -75,7 +75,7 @@ export async function wrapKeyForRecipient(
     ["encrypt"],
   );
   const iv = randomBytes(12);
-  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aesKey, rawKey);
+  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv as BufferSource }, aesKey, rawKey as BufferSource);
   const payload: WrappedPayload = {
     epk: await crypto.subtle.exportKey("jwk", ephemeral.publicKey),
     iv: toBase64(iv),
@@ -88,7 +88,7 @@ export async function wrapKeyForRecipient(
 export async function unwrapKeyWithPrivate(
   wrapped: string,
   privateKey: CryptoKey,
-): Promise<Uint8Array<ArrayBuffer>> {
+): Promise<Uint8Array> {
   const payload = JSON.parse(wrapped) as WrappedPayload;
   const ephemeralPublic = await importIdentityPublicKey(payload.epk);
   const shared = await crypto.subtle.deriveBits(
@@ -105,9 +105,9 @@ export async function unwrapKeyWithPrivate(
     ["decrypt"],
   );
   const raw = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: fromBase64(payload.iv) },
+    { name: "AES-GCM", iv: fromBase64(payload.iv) as BufferSource },
     aesKey,
-    fromBase64(payload.data),
+    fromBase64(payload.data) as BufferSource,
   );
   return new Uint8Array(raw);
 }

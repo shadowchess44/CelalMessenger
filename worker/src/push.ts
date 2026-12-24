@@ -6,7 +6,7 @@ export interface PushSubscriptionRow {
   auth: string;
 }
 
-function base64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {
+function base64UrlToBytes(value: string): Uint8Array {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
   const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), "=");
   const binary = atob(padded);
@@ -22,7 +22,7 @@ function bytesToBase64Url(data: ArrayBuffer | Uint8Array): string {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function concat(...parts: Uint8Array<ArrayBuffer>[]): Uint8Array<ArrayBuffer> {
+function concat(...parts: Uint8Array[]): Uint8Array {
   const total = parts.reduce((sum, part) => sum + part.length, 0);
   const result = new Uint8Array(total);
   let offset = 0;
@@ -34,14 +34,14 @@ function concat(...parts: Uint8Array<ArrayBuffer>[]): Uint8Array<ArrayBuffer> {
 }
 
 async function hkdf(
-  salt: Uint8Array<ArrayBuffer>,
-  ikm: Uint8Array<ArrayBuffer>,
-  info: Uint8Array<ArrayBuffer>,
+  salt: Uint8Array,
+  ikm: Uint8Array,
+  info: Uint8Array,
   length: number,
-): Promise<Uint8Array<ArrayBuffer>> {
-  const key = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+): Promise<Uint8Array> {
+  const key = await crypto.subtle.importKey("raw", ikm as BufferSource, "HKDF", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits(
-    { name: "HKDF", hash: "SHA-256", salt, info },
+    { name: "HKDF", hash: "SHA-256", salt: salt as BufferSource, info: info as BufferSource },
     key,
     length * 8,
   );
@@ -49,10 +49,10 @@ async function hkdf(
 }
 
 export async function encryptPushPayload(
-  payload: Uint8Array<ArrayBuffer>,
+  payload: Uint8Array,
   p256dh: string,
   auth: string,
-): Promise<Uint8Array<ArrayBuffer>> {
+): Promise<Uint8Array> {
   const uaPublic = base64UrlToBytes(p256dh);
   const authSecret = base64UrlToBytes(auth);
 
@@ -63,7 +63,7 @@ export async function encryptPushPayload(
 
   const uaKey = await crypto.subtle.importKey(
     "raw",
-    uaPublic,
+    uaPublic as BufferSource,
     { name: "ECDH", namedCurve: "P-256" },
     false,
     [],
@@ -80,10 +80,10 @@ export async function encryptPushPayload(
   const cek = await hkdf(salt, ikm, encoder.encode("Content-Encoding: aes128gcm\0"), 16);
   const nonce = await hkdf(salt, ikm, encoder.encode("Content-Encoding: nonce\0"), 12);
 
-  const key = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const key = await crypto.subtle.importKey("raw", cek as BufferSource, "AES-GCM", false, ["encrypt"]);
   const plaintext = concat(payload, new Uint8Array([2]));
   const ciphertext = new Uint8Array(
-    await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, key, plaintext),
+    await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce as BufferSource }, key, plaintext as BufferSource),
   );
 
   const header = new Uint8Array(16 + 4 + 1 + 65);
@@ -137,7 +137,8 @@ async function signVapid(endpoint: string, publicKey: string, privateKey: string
     key,
     new TextEncoder().encode(`${header}.${payload}`),
   );
-  return `vapid t=${header}.${payload}.${bytesToBase64Url(signature)}, k=${publicKey}`;
+  const signatureBase64 = bytesToBase64Url(signature);
+  return `vapid t=${header}.${payload}.${signatureBase64}, k=${publicKey}`;
 }
 
 /** Tek bir aboneye bildirim gönderir. Süresi dolmuş abonelikler için false döner. */
@@ -146,40 +147,36 @@ export async function sendWebPush(
   data: unknown,
   env: { VAPID_PUBLIC_KEY: string; VAPID_PRIVATE_KEY: string; VAPID_SUBJECT: string },
 ): Promise<boolean> {
+  const body = await encryptPushPayload(
+    new TextEncoder().encode(JSON.stringify(data)),
+    subscription.p256dh,
+    subscription.auth,
+  );
+  const authorization = await signVapid(
+    subscription.endpoint,
+    env.VAPID_PUBLIC_KEY,
+    env.VAPID_PRIVATE_KEY,
+    env.VAPID_SUBJECT,
+  );
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10_000);
+  let response: Response;
   try {
-    const body = await encryptPushPayload(
-      new TextEncoder().encode(JSON.stringify(data)),
-      subscription.p256dh,
-      subscription.auth,
-    );
-    const authorization = await signVapid(
-      subscription.endpoint,
-      env.VAPID_PUBLIC_KEY,
-      env.VAPID_PRIVATE_KEY,
-      env.VAPID_SUBJECT,
-    );
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10_000);
-    let response: Response;
-    try {
-      response = await fetch(subscription.endpoint, {
-        method: "POST",
-        headers: {
-          Authorization: authorization,
-          "Content-Encoding": "aes128gcm",
-          "Content-Type": "application/octet-stream",
-          TTL: "3600",
-          Urgency: "high",
-        },
-        body,
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timeout);
-    }
-    // 404/410: abonelik artık geçersiz.
-    return response.status !== 404 && response.status !== 410 && response.ok;
-  } catch {
-    return false;
+    response = await fetch(subscription.endpoint, {
+      method: "POST",
+      headers: {
+        Authorization: authorization,
+        "Content-Encoding": "aes128gcm",
+        "Content-Type": "application/octet-stream",
+        TTL: "3600",
+        Urgency: "high",
+      },
+      body: body as BodyInit,
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeout);
   }
+  // 404/410: abonelik artık geçersiz.
+  return response.status !== 404 && response.status !== 410 && response.ok;
 }

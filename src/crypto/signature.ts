@@ -10,7 +10,7 @@ export interface MessageSignatureInput {
   wrappedKeyForSchool?: string | null;
 }
 
-function payloadOf(input: MessageSignatureInput): Uint8Array<ArrayBuffer> {
+function payloadOf(input: MessageSignatureInput): Uint8Array {
   return new TextEncoder().encode(
     [
       input.chatId,
@@ -28,7 +28,7 @@ export async function signPayload(
   signingKey: CryptoKey,
   input: MessageSignatureInput,
 ): Promise<string> {
-  const signature = await crypto.subtle.sign(SIGN_PARAMS, signingKey, payloadOf(input));
+  const signature = await crypto.subtle.sign(SIGN_PARAMS, signingKey, payloadOf(input) as BufferSource);
   return toBase64(signature);
 }
 
@@ -48,7 +48,7 @@ export async function verifyPayload(
   try {
     const key = await importSigningPublicKey(publicJwk);
     const raw = Uint8Array.from(atob(signature), (char) => char.charCodeAt(0));
-    return await crypto.subtle.verify(SIGN_PARAMS, key, raw, payloadOf(input));
+    return await crypto.subtle.verify(SIGN_PARAMS, key, raw as BufferSource, payloadOf(input) as BufferSource);
   } catch {
     return false;
   }

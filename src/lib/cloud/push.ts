@@ -1,7 +1,7 @@
 import { cloudConfig } from "./config";
 import { subscribePush, unsubscribePush } from "./api";
 
-function urlBase64ToBytes(value: string): Uint8Array<ArrayBuffer> {
+function urlBase64ToBytes(value: string): Uint8Array {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
   const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), "=");
   const binary = atob(padded);
@@ -42,7 +42,7 @@ export async function refreshPushSubscription(): Promise<boolean> {
       current ??
       (await worker.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToBytes(cloudConfig.vapidPublicKey),
+        applicationServerKey: urlBase64ToBytes(cloudConfig.vapidPublicKey) as BufferSource,
       }));
     await subscribePush(subscription);
     return true;

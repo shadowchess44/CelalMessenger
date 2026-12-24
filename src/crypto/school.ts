@@ -53,9 +53,9 @@ export async function openSchoolKeyFile(
 
   const key = await deriveVaultKey(password, file.salt as string, file.iterations);
   const plain = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: fromBase64(file.iv as string) },
+    { name: "AES-GCM", iv: fromBase64(file.iv as string) as BufferSource },
     key,
-    fromBase64(file.ciphertext as string),
+    fromBase64(file.ciphertext as string) as BufferSource,
   );
   const jwk = JSON.parse(new TextDecoder().decode(plain)) as JsonWebKey;
   const privateKey = await crypto.subtle.importKey(
