@@ -20,6 +20,9 @@ jobs:
       - name: Bagimliliklari kur
         run: npm install
 
+      - name: sw.js syntax kontrolü
+        run: node --check public/sw.js
+
       - name: Derle
         env:
           VITE_BASE_PATH: /

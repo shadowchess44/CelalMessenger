@@ -1,0 +1,37 @@
+name: CI syntax and type checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  checks:
+    name: Syntax and type checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+
+      - name: Node kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: sw.js syntax kontrolü
+        run: node --check public/sw.js
+
+      - name: Kök TypeScript kontrolü
+        run: npx tsc --noEmit
+
+      - name: Worker TypeScript kontrolü
+        run: cd worker && npx tsc --noEmit
+
+      - name: Testler
+        run: npm test

@@ -27,7 +27,22 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Sayfa gezintileri: Ã¶nce aÄŸ, baÅŸarÄ±sÄ±zsa Ã¶nbellekteki kabuk.5–)Ş³]võÈZ®Ç.µ8^¶Š%jZŞiÜ«jtè­æ¶¦­æ¶Š%¢ëiºØ©ÌP£µVŞ¾‰é]²×hºÚ~Ç­ë¹p><button onclick=\"location.reload()\">Yeniden dene</button></body></html>",
+  // Sayfa gezintileri: Ã¶nce aÄŸ, baÅŸarÄ±sÄ±zsa Ã¶nbellekteki kabuk.
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy)).catch(() => undefined);
+          return response;
+        })
+        .catch(async () => {
+          const cached = await caches.match(request);
+          if (cached) return cached;
+          const shell = await caches.match(BASE) || await caches.match(`${BASE}index.html`);
+          if (shell) return shell;
+          return new Response(
+            "<!doctype html><html lang=\"tr\"><head><meta charset=\"utf-8\"><title>CelalMessenger</title></head><body style=\"font-family:sans-serif;padding:2rem;text-align:center\"><h1>BaÄŸlantÄ± kurulamadÄ±</h1><p>Ä°nternet baÄŸlantÄ±nÄ±zÄ± kontrol edip yeniden deneyin.</p><button onclick=\"location.reload()\">Yeniden dene</button></body></html>",
             { status: 503, headers: { "content-type": "text/html; charset=utf-8" } },
           );
         }),
