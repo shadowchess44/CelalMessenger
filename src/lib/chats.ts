@@ -541,7 +541,8 @@ export function searchUsers(query: string, viewerUid: string): UserProfile[] {
     .filter((p) => {
       if (p.uid === viewerUid) return false;
       if (!p.usernameLower.includes(trimmed)) return false;
-      return true;
+      if (p.accountVisibility === "public") return true;
+      return friendsOf(viewerUid).includes(p.uid);
     })
     .slice(0, 20);
 }
