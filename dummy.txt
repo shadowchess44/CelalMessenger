@@ -1,0 +1,1 @@
+// CelalMessenger API: Firebase kimliği + D1 veri + Web Push.
