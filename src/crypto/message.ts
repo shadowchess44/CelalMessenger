@@ -66,9 +66,14 @@ export async function wrapKeyForRecipient(
     ephemeral.privateKey,
     256,
   );
-  const aesKey = await crypto.subtle.importKey("raw", shared, { name: "AES-GCM" }, false, [
-    "encrypt",
-  ]);
+  const hkdfKey = await crypto.subtle.importKey("raw", shared, "HKDF", false, ["deriveKey"]);
+  const aesKey = await crypto.subtle.deriveKey(
+    { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: new TextEncoder().encode("celalmessenger-wrap") },
+    hkdfKey,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt"],
+  );
   const iv = randomBytes(12);
   const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aesKey, rawKey);
   const payload: WrappedPayload = {
@@ -91,9 +96,14 @@ export async function unwrapKeyWithPrivate(
     privateKey,
     256,
   );
-  const aesKey = await crypto.subtle.importKey("raw", shared, { name: "AES-GCM" }, false, [
-    "decrypt",
-  ]);
+  const hkdfKey = await crypto.subtle.importKey("raw", shared, "HKDF", false, ["deriveKey"]);
+  const aesKey = await crypto.subtle.deriveKey(
+    { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: new TextEncoder().encode("celalmessenger-wrap") },
+    hkdfKey,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["decrypt"],
+  );
   const raw = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: fromBase64(payload.iv) },
     aesKey,
