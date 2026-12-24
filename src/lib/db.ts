@@ -67,6 +67,7 @@ function loadData(): Data {
     const parsed = JSON.parse(raw) as Partial<Data>;
     if (parsed.version !== 3) return emptyData();
     const data = { ...emptyData(), ...parsed } as Data;
+    // Eski kayıtlarda eksik kalmış kullanıcı adı dizinini onar.
     for (const user of Object.values(data.users)) {
       const lower = (user.profile.usernameLower || user.profile.username || "").trim().toLowerCase();
       if (lower && !data.usernames[lower]) data.usernames[lower] = user.profile.uid;
@@ -85,6 +86,7 @@ function persist(): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
+    // Kota dolu olsa bile bellek içi oturum devam eder.
   }
 }
 
