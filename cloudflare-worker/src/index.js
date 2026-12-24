@@ -27,7 +27,7 @@ export default {
       const expected = env.NOTIFY_SECRET;
       const provided = request.headers.get('x-notify-secret') ?? '';
       if (!expected || provided !== expected) {
-        return new Response(JSON.stringify({ error: 'Yetkisiz' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+        return new Response(JSON.stringify({ error: 'Yetkisiz' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       }
       try {
         const body = await request.json();
