@@ -12,6 +12,11 @@ export default {
       });
     }
     if (url.pathname === "/cleanup" && request.method === "POST") {
+      const expected = env.CLEANUP_SECRET;
+      const provided = request.headers.get("x-cleanup-secret") ?? "";
+      if (!expected || provided !== expected) {
+        return new Response(JSON.stringify({ error: "Yetkisiz" }), { status: 403, headers: { "content-type": "application/json" } });
+      }
       const result = await cleanup(env);
       return new Response(JSON.stringify(result), {
         headers: { "content-type": "application/json" },

@@ -4,6 +4,7 @@
 export interface FirebaseUser {
   uid: string;
   email: string;
+  emailVerified: boolean;
 }
 
 interface Claims {
@@ -75,11 +76,11 @@ export async function verifyFirebaseToken(
         },
       );
       if (!response.ok) return null;
-      const data = (await response.json()) as { users?: { localId?: string; email?: string }[] };
+      const data = (await response.json()) as { users?: { localId?: string; email?: string; emailVerified?: boolean }[] };
       const user = data.users?.[0];
       if (!user?.localId) return null;
       // Jetonun ait olduğu proje, yapılandırma ile eşleşmeli.
-      return { uid: user.localId, email: (user.email ?? "").toLowerCase() };
+      return { uid: user.localId, email: (user.email ?? "").toLowerCase(), emailVerified: user.emailVerified === true };
     } catch {
       // Aşağıdaki yerel denetim yedeğe düşer.
     }
@@ -120,9 +121,9 @@ export async function verifyFirebaseToken(
     if (typeof claims.exp !== "number" || claims.exp < nowSeconds) return null;
     if (typeof claims.iat !== "number" || claims.iat > nowSeconds + 60) return null;
 
-    return { uid: claims.sub, email: (claims.email ?? "").toLowerCase() };
+    return { uid: claims.sub, email: (claims.email ?? "").toLowerCase(), emailVerified: claims.email_verified === true };
   } catch {
-    return null;
+    return false;
   }
 }
 

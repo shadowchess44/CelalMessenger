@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
   bio                TEXT NOT NULL DEFAULT '',
   status             TEXT NOT NULL DEFAULT 'online',
   role               TEXT NOT NULL DEFAULT 'user',
+  account_visibility  TEXT NOT NULL DEFAULT 'public',
   created_at         TEXT NOT NULL,
   last_seen_at       TEXT NOT NULL,
   public_key         TEXT NOT NULL,
@@ -114,4 +115,10 @@ CREATE TABLE IF NOT EXISTS admin_attempts (
   uid           TEXT PRIMARY KEY,
   count         INTEGER NOT NULL DEFAULT 0,
   blocked_until INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key        TEXT PRIMARY KEY,
+  count      INTEGER NOT NULL DEFAULT 0,
+  reset_at   INTEGER NOT NULL DEFAULT 0
 );

@@ -6,11 +6,21 @@ export interface MessageSignatureInput {
   timestamp: string;
   ciphertext: string;
   iv: string;
+  wrappedKeys?: Record<string, string>;
+  wrappedKeyForSchool?: string | null;
 }
 
 function payloadOf(input: MessageSignatureInput): Uint8Array<ArrayBuffer> {
   return new TextEncoder().encode(
-    [input.chatId, input.senderUid, input.timestamp, input.ciphertext, input.iv].join("\u0000"),
+    [
+      input.chatId,
+      input.senderUid,
+      input.timestamp,
+      input.ciphertext,
+      input.iv,
+      JSON.stringify(input.wrappedKeys ?? {}),
+      input.wrappedKeyForSchool ?? "",
+    ].join("\u0000"),
   );
 }
 

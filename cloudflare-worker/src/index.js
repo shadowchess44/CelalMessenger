@@ -24,6 +24,11 @@ export default {
     }
 
     if (url.pathname === '/notify' && request.method === 'POST') {
+      const expected = env.NOTIFY_SECRET;
+      const provided = request.headers.get('x-notify-secret') ?? '';
+      if (!expected || provided !== expected) {
+        return new Response(JSON.stringify({ error: 'Yetkisiz' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      }
       try {
         const body = await request.json();
         const { convId, toUid, fromUid } = body || {};

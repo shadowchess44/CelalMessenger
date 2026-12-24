@@ -32,6 +32,7 @@ export interface Data {
   schoolPublicKey: JsonWebKey | null;
   schoolKeyCreatedAt: string | null;
   schoolKeyEscrow?: string | null;
+  schoolKeyWrappingEnabled?: boolean;
   reports: Report[];
   auditLogs: AuditLog[];
   sessionUid: string | null;
@@ -53,6 +54,7 @@ function emptyData(): Data {
     schoolPublicKey: null,
     schoolKeyCreatedAt: null,
     schoolKeyEscrow: null,
+    schoolKeyWrappingEnabled: false,
     reports: [],
     auditLogs: [],
     sessionUid: null,

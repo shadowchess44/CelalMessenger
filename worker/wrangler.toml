@@ -61,8 +61,7 @@ database_id = "c7367f95-b9b0-454d-abc5-8adb04ba14fe"
 # Firebase proje kimliği (auth için).
 FIREBASE_PROJECT_ID = "celalmessenger"
 # İzinli site adresleri, virgülle. Üretim ve yerel geliştirme.
-ALLOWED_ORIGINS = "https://celalmessenger.pages.dev,https://celalmessenger-2hxlfc-preview.freebuff.site,https://celalmessenger.web.app,https://celalmessenger.firebaseapp.com,http://localhost:3000"
-# GitHub Pages aynaları (*.github.io) worker kodunda otomatik izinlidir.
+ALLOWED_ORIGINS = "https://celalmessenger.web.app,https://shadowchess44.github.io,https://celalmessenger-2hxlfc-preview.freebuff.site"
 # Web Push konusu: iletişim adresi (mailto: veya https).
 VAPID_SUBJECT = "mailto:yonetim@okul.edu.tr"
 
