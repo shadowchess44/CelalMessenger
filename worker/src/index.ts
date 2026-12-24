@@ -322,6 +322,7 @@ function toMessage(row: MessageRow) {
 
 async function buildState(env: Env, uid: string, admin: boolean) {
   const userRows = await all<UserRow>(env.DB, "SELECT uid, email, username, username_lower, avatar_emoji, avatar_bg, bio, status, role, account_visibility, created_at, last_seen_at, public_key, signing_public_key, key_vault FROM users");
+
   // Yönetici denetim için tüm sohbetleri ve mesajları görür; diğerleri yalnızca üyesi olduklarını.
   const chatRows = admin
     ? await all<ChatRow>(env.DB_CHATS, "SELECT id, type, name, created_by, created_at, last_message_at FROM chats ORDER BY last_message_at DESC")
@@ -351,6 +352,13 @@ async function buildState(env: Env, uid: string, admin: boolean) {
     uid,
     uid,
   );
+
+  const friendUids = new Set<string>();
+  for (const friendship of friends) {
+    if (friendship.status !== "accepted") continue;
+    const other = friendship.user_a === uid ? friendship.user_b : friendship.user_a;
+    friendUids.add(other);
+  }
   const invites = await all<InviteRow>(env.DB_INVITES, "SELECT id, chat_id, invited_uid, invited_by, status, created_at FROM invites WHERE invited_uid = ? OR invited_by = ? ORDER BY created_at DESC",
     uid,
     uid,
@@ -371,12 +379,26 @@ async function buildState(env: Env, uid: string, admin: boolean) {
   return {
     serverTime: today(),
     // Başka kullanıcıların e-posta adresi istemciye verilmez.
-    users: userRows.map((row) => {
+        users: userRows
+      .filter((row) => {
+        if (row.uid === uid) return true;
+        if (friendUids.has(row.uid)) return true;
+        return row.account_visibility === "public";
+      })
+      .map((row) => {
       const user = toUser(row);
-      if (row.uid !== uid) {
+      const isSelf = row.uid === uid;
+      const isFriend = friendUids.has(row.uid);
+      if (!isSelf) {
         user.email = "";
         (user as { keyVault?: string | null }).keyVault = null;
+        if (!isFriend) {
+          // Genel hesaplar yalnız sınırlı alanlarla döner; son görülme yalnızca arkadaşlara verilir.
+          user.bio = "";
+          user.lastSeenAt = "";
+        }
       }
+
       return user;
     }),
     chats: chatRows.map((chat) => toChat(chat, byChat.get(chat.id) ?? [])),
@@ -438,6 +460,8 @@ type Op =
   | { type: "audit"; log: { id: string; adminUid: string; action: string; targetId: string | null; timestamp: string } }
   | { type: "school_key"; publicKey: JsonWebKey; escrow?: string | null };
 
+const ALLOWED_EMAIL_DOMAINS = ["okul.edu.tr"];
+
 const CHAT_TYPES = new Set(["direct", "group"]);
 const REPORT_STATUS = new Set(["open", "reviewed", "closed"]);
 const AUDIT_ACTIONS = new Set(["unlock", "view_chat", "view_stats", "admin_claim", "report_update", "school_key"]);
@@ -457,10 +481,7 @@ async function applyOp(env: Env, session: Session, op: Op, pending: string[][]):
       if (op.signingPublicKey !== null && op.signingPublicKey !== undefined && !isValidSigningKey(op.signingPublicKey)) {
         throw new HttpError(400, "İmza anahtarı geçersiz.");
       }
-      const allowedDomains = (env.ALLOWED_EMAIL_DOMAINS ?? "okul.edu.tr")
-        .split(",")
-        .map((item) => item.trim().toLowerCase())
-        .filter(Boolean);
+      const allowedDomains = ALLOWED_EMAIL_DOMAINS.map((item) => item.trim().toLowerCase()).filter(Boolean);
       const emailDomain = session.email.split("@")[1]?.toLowerCase() ?? "";
       if (allowedDomains.length > 0 && !allowedDomains.includes(emailDomain)) {
         throw new HttpError(403, "Bu e-posta alan adına izin verilmiyor.");
@@ -480,7 +501,8 @@ async function applyOp(env: Env, session: Session, op: Op, pending: string[][]):
           (existingKey.signing_public_key ?? null) ===
           (op.signingPublicKey ? JSON.stringify(op.signingPublicKey) : null);
         if (!samePublic || !sameSigning) {
-          throw new HttpError(403, "Anahtar değişikliği desteklenmiyor.");
+          // İmzalı anahtar geçişi (eski anahtarla imzalanmış rotasyon) uygulanmadıkça reddedilir.
+          throw new HttpError(403, "Anahtar değişikliği imzalı geçiş olmadan reddedildi.");
         }
       }
 
@@ -662,6 +684,7 @@ async function applyOp(env: Env, session: Session, op: Op, pending: string[][]):
       const parsedTimestamp = Date.parse(timestamp);
       if (!Number.isFinite(parsedTimestamp)) throw new HttpError(400, "Zaman damgası geçersiz.");
       if (parsedTimestamp > Date.now() + 5 * 60 * 1000) throw new HttpError(400, "Zaman damgası çok ileri.");
+      if (parsedTimestamp < Date.now() - 30 * 60 * 1000) throw new HttpError(400, "Zaman damgası çok eski.");
       const inserted = await run(env.DB_MESSAGES, `INSERT INTO messages (id, chat_id, sender_uid, ciphertext, iv, wrapped_keys, wrapped_key_for_school, signature, timestamp, deleted)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
          ON CONFLICT(id) DO NOTHING`,
@@ -866,279 +889,14 @@ async function notifyMembers(env: Env, memberIds: string[], senderUid: string): 
         VAPID_SUBJECT: vapidSubject,
       });
       if (!ok) await run(env.DB_PUSH, "DELETE FROM push_subscriptions WHERE id = ?", sub.id).catch(() => undefined);
+      return ok;
     }),
   );
+  sent = results.filter((r) => r.status === "fulfilled" && r.value).length;
+  return json({ sent });
 }
 
-// --- İstek sınırı: kullanıcı başına dakikada 120 istek (D1'de kalıcı) ---
-async function checkRate(env: Env, uid: string): Promise<void> {
-  await checkD1Rate(env, `user:${uid}`, 120, 60_000);
-}
-
-async function checkD1Rate(env: Env, key: string, limit: number, windowMs = 60_000): Promise<void> {
-  const now = Date.now();
-  const row = await first<{ count: number; reset_at: number }>(env.DB_CONFIG, "SELECT count, reset_at FROM rate_limits WHERE key = ?", key);
-  if (!row || row.reset_at <= now) {
-    await run(env.DB_CONFIG, "INSERT INTO rate_limits (key, count, reset_at) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET count = 1, reset_at = ?", key, now + windowMs, now + windowMs);
-    return;
-  }
-  if (row.count >= limit) throw new HttpError(429, "Çok fazla istek. Biraz bekleyin.");
-  await run(env.DB_CONFIG, "UPDATE rate_limits SET count = count + 1 WHERE key = ?", key);
-}
-
-// --- IP başına hız sınırı (Worker belleğinde) ---
-const ipRate = new Map<string, { count: number; reset: number }>();
-
-function clientIp(request: Request): string {
-  const cf = request.headers.get("cf-connecting-ip");
-  if (cf) return cf.trim();
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
-  return "unknown";
-}
-
-function checkIpRate(request: Request, key: string, limit: number, windowMs = 60_000): void {
-  const now = Date.now();
-  if (ipRate.size > 10_000) ipRate.clear();
-  const bucket = `${key}:${clientIp(request)}`;
-  const entry = ipRate.get(bucket);
-  if (!entry || entry.reset <= now) {
-    ipRate.set(bucket, { count: 1, reset: now + windowMs });
-    return;
-  }
-  entry.count += 1;
-  if (entry.count > limit) throw new HttpError(429, "Çok fazla istek. Biraz bekleyin.");
-}
-
-async function verifyTurnstile(env: Env, token: string, ip: string): Promise<boolean> {
-  if (!env.TURNSTILE_SECRET_KEY) return true;
-  if (!token) return false;
-  const body = new FormData();
-  body.set("secret", env.TURNSTILE_SECRET_KEY);
-  body.set("response", token);
-  body.set("remoteip", ip);
-  const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-    method: "POST",
-    body,
-  });
-  const data = (await response.json().catch(() => ({}))) as { success?: boolean };
-  return data.success === true;
-}
-
-// --- HTTP yönlendirme ---
-async function handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-  const url = new URL(request.url);
-  const route = `${request.method} ${url.pathname}`;
-
-  if (route === "GET /api/health") return json({ ok: true, time: today() });
-
-  if (route === "GET /api/messages") {
-    const session = await requireSession(request, env);
-    await checkRate(env, session.uid);
-    const chatId = text(url.searchParams.get("chatId") ?? "", 80);
-    if (!chatId) throw new HttpError(400, "Sohbet kimliği gerekli.");
-    if (!(await isMember(env, chatId, session.uid))) throw new HttpError(403, "Bu sohbetin üyesi değilsiniz.");
-    const before = url.searchParams.get("before");
-    const limitRaw = Number(url.searchParams.get("limit") ?? 50);
-    const limit = Math.min(Math.max(Number.isFinite(limitRaw) ? limitRaw : 50, 1), 100);
-    let sql = "SELECT id, chat_id, sender_uid, ciphertext, iv, wrapped_keys, wrapped_key_for_school, signature, timestamp, deleted FROM messages WHERE chat_id = ?";
-    const params: unknown[] = [chatId];
-    if (before) {
-      sql += " AND timestamp < ?";
-      params.push(text(before, 40));
-    }
-    sql += " ORDER BY timestamp DESC LIMIT ?";
-    params.push(limit);
-    const rows = await all<MessageRow>(env.DB_MESSAGES, sql, ...params);
-    return json({ messages: rows.map(toMessage).reverse() });
-  }
-
-  if (route === "GET /api/state") {
-    const session = await requireSession(request, env);
-    await checkRate(env, session.uid);
-    const admin = await isAdmin(env, session.uid);
-    return json(await buildState(env, session.uid, admin));
-  }
-
-  if (route === "POST /api/sync") {
-    const session = await requireSession(request, env);
-    await checkRate(env, session.uid);
-    const body = await readBody<{ ops?: Op[] }>(request);
-    const ops = Array.isArray(body.ops) ? body.ops.slice(0, 200) : [];
-    const pending: string[][] = [];
-    for (const op of ops) await applyOp(env, session, op, pending);
-
-    const recipients = Array.from(new Set(pending.flat()));
-    if (recipients.length > 0) {
-      ctx.waitUntil(notifyMembers(env, recipients, session.uid).catch(() => undefined));
-    }
-
-    const admin = await isAdmin(env, session.uid);
-    return json(await buildState(env, session.uid, admin));
-  }
-
-  if (route === "POST /api/admin/claim") {
-    const session = await requireSession(request, env);
-    checkIpRate(request, "admin-claim", 10);
-    const body = await readBody<{ password?: string; code?: string; turnstileToken?: string }>(request);
-    const code = (body.code ?? "").trim();
-    const setupCode = (env.ADMIN_SETUP_CODE ?? "").trim();
-    if (setupCode.length < 16) throw new HttpError(400, "Yönetici kurulum kodu tanımlı değil.");
-    if (!env.FIREBASE_API_KEY) throw new HttpError(400, "Sunucuda Firebase API anahtarı yok.");
-
-    const turnstileOk = await verifyTurnstile(env, body.turnstileToken ?? "", clientIp(request));
-    if (!turnstileOk) throw new HttpError(400, "İnsan doğrulaması başarısız.");
-
-    // Deneme sınırı: 5 hatalı denemeden sonra 15 dakika.
-    const attempt = await first<{ count: number; blocked_until: number }>(env.DB_CONFIG, "SELECT count, blocked_until FROM admin_attempts WHERE uid = ?",
-      session.uid,
-    );
-    if (attempt && attempt.blocked_until > Date.now()) {
-      throw new HttpError(429, "Çok fazla hatalı deneme. Sonra tekrar deneyin.");
-    }
-
-    const fail = async (message: string, status = 400): Promise<never> => {
-      const count = (attempt?.count ?? 0) + 1;
-      const blocked = count >= 5 ? Date.now() + 15 * 60 * 1000 : 0;
-      await run(env.DB_CONFIG, `INSERT INTO admin_attempts (uid, count, blocked_until) VALUES (?, ?, ?)
-         ON CONFLICT(uid) DO UPDATE SET count = ?, blocked_until = ?`,
-        session.uid,
-        count >= 5 ? 0 : count,
-        blocked,
-        count >= 5 ? 0 : count,
-        blocked,
-      );
-      throw new HttpError(status, message);
-    };
-
-    const used = await first(env.DB_CONFIG, "SELECT 1 AS ok FROM config WHERE key = 'admin_setup_code_used'");
-    if (used) await fail("Kurulum kodu tek kullanımlıktır.", 409);
-
-    if (!timingSafeEqualText(code, setupCode)) await fail("Kurulum kodu yanlış.");
-    if (!session.email) await fail("Hesap e-postası bulunamadı.");
-
-    const verifiedUid = await verifyFirebasePassword(session.email, body.password ?? "", env.FIREBASE_API_KEY);
-    if (!verifiedUid || verifiedUid !== session.uid) await fail("Şifre yanlış.");
-
-    const existing = await first<{ c: number }>(env.DB, "SELECT COUNT(*) AS c FROM users WHERE role = 'admin'");
-    if ((existing?.c ?? 0) > 0) await fail("Yönetici zaten atanmış.", 409);
-
-    const target = await first<{ role: string }>(env.DB, "SELECT role FROM users WHERE uid = ?", session.uid);
-    if (!target) {
-      throw new HttpError(400, "Profil bilgisi henüz sunucuya yazılmadı. Birkaç saniye sonra tekrar deneyin.");
-    }
-
-    await run(env.DB, "UPDATE users SET role = 'admin' WHERE uid = ?", session.uid);
-    // Eşzamanlı iki atama olursa ikincisi geri alınır: yönetici tek kalır.
-    const adminCount = await first<{ c: number }>(env.DB, "SELECT COUNT(*) AS c FROM users WHERE role = 'admin'");
-    if ((adminCount?.c ?? 0) > 1) {
-      await run(env.DB, "UPDATE users SET role = 'user' WHERE uid = ?", session.uid);
-      await fail("Yönetici zaten atanmış.", 409);
-    }
-    await run(env.DB_CONFIG, "DELETE FROM admin_attempts WHERE uid = ?", session.uid);
-    await run(env.DB_CONFIG, "INSERT INTO config (key, value) VALUES ('admin_setup_code_used', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", session.uid);
-    await run(env.DB_AUDIT, "INSERT INTO audit_logs (id, admin_uid, action, target_id, timestamp) VALUES (?, ?, 'admin_claim', ?, ?)",
-      crypto.randomUUID(),
-      session.uid,
-      session.uid,
-      today(),
-    );
-    return json({ ok: true });
-  }
-
-  if (route === "GET /api/admin/messages") {
-    const session = await requireSession(request, env);
-    await checkRate(env, session.uid);
-    // Yönetim mesajları okuma uç noktası: yalnızca yönetici rolü.
-    await requireAdmin(env, session.uid);
-    const chatId = text(url.searchParams.get("chatId") ?? "", 80);
-    const rows = chatId
-      ? await all<MessageRow>(env.DB_MESSAGES, "SELECT * FROM messages WHERE chat_id = ? ORDER BY timestamp ASC", chatId)
-      : await all<MessageRow>(env.DB_MESSAGES, "SELECT * FROM messages ORDER BY timestamp ASC");
-    const senderRows = await all<{ uid: string; username: string }>(env.DB, "SELECT uid, username FROM users",
-    );
-    const chatRows = await all<ChatRow>(env.DB_CHATS, "SELECT * FROM chats ORDER BY last_message_at DESC");
-    const memberRows = await all<{ chat_id: string; uid: string }>(env.DB_CHATS, "SELECT chat_id, uid FROM chat_members",
-    );
-    return json({
-      messages: rows.map(toMessage),
-      senders: Object.fromEntries(senderRows.map((row) => [row.uid, row.username])),
-      chats: chatRows.map((chat) => ({
-        id: chat.id,
-        type: chat.type,
-        name: chat.name,
-        members: memberRows.filter((row) => row.chat_id === chat.id).map((row) => row.uid),
-      })),
-    });
-  }
-
-  if (route === "GET /api/push/key") {
-    if (!env.VAPID_PUBLIC_KEY) throw new HttpError(404, "Push kapalı.");
-    return json({ publicKey: env.VAPID_PUBLIC_KEY });
-  }
-
-  if (route === "POST /api/push/subscribe") {
-    const session = await requireSession(request, env);
-    const body = await readBody<{ endpoint?: string; keys?: { p256dh?: string; auth?: string } }>(request);
-    const endpoint = text(body.endpoint, 500);
-    const p256dh = text(body.keys?.p256dh, 200);
-    const auth = text(body.keys?.auth, 100);
-    if (!endpoint.startsWith("https://") || !p256dh || !auth) throw new HttpError(400, "Abonelik geçersiz.");
-    await run(env.DB_PUSH, `INSERT INTO push_subscriptions (id, uid, endpoint, p256dh, auth, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT(endpoint) DO UPDATE SET uid = excluded.uid, p256dh = excluded.p256dh, auth = excluded.auth`,
-      crypto.randomUUID(),
-      session.uid,
-      endpoint,
-      p256dh,
-      auth,
-      today(),
-    );
-    return json({ ok: true });
-  }
-
-  if (route === "DELETE /api/push/subscribe") {
-    const session = await requireSession(request, env);
-    const body = await readBody<{ endpoint?: string }>(request);
-    await run(env.DB_PUSH, "DELETE FROM push_subscriptions WHERE uid = ? AND endpoint = ?",
-      session.uid,
-      text(body.endpoint, 500),
-    );
-    return json({ ok: true });
-  }
-
-  if (route === "POST /api/push/test") {
-    const session = await requireSession(request, env);
-    await checkRate(env, session.uid);
-    const subs = await all<{ id: string; endpoint: string; p256dh: string; auth: string }>(env.DB_PUSH, "SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE uid = ?",
-      session.uid,
-    );
-    if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) throw new HttpError(400, "Push anahtarları tanımlı değil.");
-    const vapidPublic = env.VAPID_PUBLIC_KEY;
-    const vapidPrivate = env.VAPID_PRIVATE_KEY;
-    const vapidSubject = env.VAPID_SUBJECT ?? "mailto:yonetim@okul.edu.tr";
-    let sent = 0;
-    const results = await Promise.allSettled(
-      subs.map(async (sub) => {
-        const ok = await sendWebPush(
-          sub,
-          { title: "CelalMessenger", body: "Bildirimler çalışıyor.", url: "/" },
-          {
-            VAPID_PUBLIC_KEY: vapidPublic,
-            VAPID_PRIVATE_KEY: vapidPrivate,
-            VAPID_SUBJECT: vapidSubject,
-          },
-        );
-        if (ok) sent += 1;
-        else await run(env.DB_PUSH, "DELETE FROM push_subscriptions WHERE id = ?", sub.id).catch(() => undefined);
-        return ok;
-      }),
-    );
-    sent = results.filter((r) => r.status === "fulfilled" && r.value).length;
-    return json({ sent });
-  }
-
-  throw new HttpError(404, "Bulunamadı.");
+throw new HttpError(404, "Bulunamadı.");
 }
 
 export default {
@@ -1147,6 +905,7 @@ export default {
     try {
       const allowedMethods = new Set(["GET", "POST", "DELETE", "OPTIONS"]);
       if (!allowedMethods.has(request.method)) {
+
         throw new HttpError(405, "İzin verilmeyen metot.");
       }
 
@@ -1168,7 +927,6 @@ export default {
       const merged = new Headers(response.headers);
       for (const [key, value] of Object.entries(headers)) merged.set(key, value);
       for (const [key, value] of Object.entries(securityHeaders())) merged.set(key, value);
-
       return new Response(response.body, { status: response.status, headers: merged });
     } catch (error) {
       const status = error instanceof HttpError ? error.status : 500;
