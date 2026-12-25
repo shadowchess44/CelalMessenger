@@ -1,7 +1,3 @@
--- CelalMessenger D1 şeması. Uygulama: npx wrangler d1 execute celalmessenger --remote --file=worker/schema.sql
-
-PRAGMA foreign_keys = ON;
-
 CREATE TABLE IF NOT EXISTS users (
   uid                TEXT PRIMARY KEY,
   email              TEXT NOT NULL,
@@ -19,6 +15,8 @@ CREATE TABLE IF NOT EXISTS users (
   signing_public_key TEXT,
   key_vault          TEXT
 );
+
+CREATE INDEX IF NOT EXISTS idx_users_username ON users(username_lower);
 
 CREATE TABLE IF NOT EXISTS friendships (
   id           TEXT PRIMARY KEY,
@@ -114,6 +112,13 @@ CREATE TABLE IF NOT EXISTS config (
 CREATE TABLE IF NOT EXISTS admin_attempts (
   uid           TEXT PRIMARY KEY,
   count         INTEGER NOT NULL DEFAULT 0,
+  blocked_until INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS admin_claim_limits (
+  key           TEXT PRIMARY KEY,
+  count         INTEGER NOT NULL DEFAULT 0,
+  window_start  INTEGER NOT NULL DEFAULT 0,
   blocked_until INTEGER NOT NULL DEFAULT 0
 );
 
