@@ -137,8 +137,7 @@ async function signVapid(endpoint: string, publicKey: string, privateKey: string
     key,
     new TextEncoder().encode(`${header}.${payload}`),
   );
-  const signatureBase64 = bytesToBase64Url(signature);
-  return `vapid t=${header}.${payload}.${signatureBase64}, k=${publicKey}`;
+  return `vapid t=${header}.${payload}.${bytesToBase64Url(signature)}, k=${publicKey}`;
 }
 
 /** Tek bir aboneye bildirim gönderir. Süresi dolmuş abonelikler için false döner. */
@@ -147,36 +146,40 @@ export async function sendWebPush(
   data: unknown,
   env: { VAPID_PUBLIC_KEY: string; VAPID_PRIVATE_KEY: string; VAPID_SUBJECT: string },
 ): Promise<boolean> {
-  const body = await encryptPushPayload(
-    new TextEncoder().encode(JSON.stringify(data)),
-    subscription.p256dh,
-    subscription.auth,
-  );
-  const authorization = await signVapid(
-    subscription.endpoint,
-    env.VAPID_PUBLIC_KEY,
-    env.VAPID_PRIVATE_KEY,
-    env.VAPID_SUBJECT,
-  );
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10_000);
-  let response: Response;
   try {
-    response = await fetch(subscription.endpoint, {
-      method: "POST",
-      headers: {
-        Authorization: authorization,
-        "Content-Encoding": "aes128gcm",
-        "Content-Type": "application/octet-stream",
-        TTL: "3600",
-        Urgency: "high",
-      },
-      body: body as BodyInit,
-      signal: controller.signal,
-    });
-  } finally {
-    clearTimeout(timeout);
+    const body = await encryptPushPayload(
+      new TextEncoder().encode(JSON.stringify(data)),
+      subscription.p256dh,
+      subscription.auth,
+    );
+    const authorization = await signVapid(
+      subscription.endpoint,
+      env.VAPID_PUBLIC_KEY,
+      env.VAPID_PRIVATE_KEY,
+      env.VAPID_SUBJECT,
+    );
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10_000);
+    let response: Response;
+    try {
+      response = await fetch(subscription.endpoint, {
+        method: "POST",
+        headers: {
+          Authorization: authorization,
+          "Content-Encoding": "aes128gcm",
+          "Content-Type": "application/octet-stream",
+          TTL: "3600",
+          Urgency: "high",
+        },
+        body: body as BodyInit,
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
+    // 404/410: abonelik artık geçersiz.
+    return response.status !== 404 && response.status !== 410 && response.ok;
+  } catch {
+    return false;
   }
-  // 404/410: abonelik artık geçersiz.
-  return response.status !== 404 && response.status !== 410 && response.ok;
 }
