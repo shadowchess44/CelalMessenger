@@ -121,7 +121,7 @@ export async function verifyFirebaseToken(
     if (typeof claims.exp !== "number" || claims.exp < nowSeconds) return null;
     if (typeof claims.iat !== "number" || claims.iat > nowSeconds + 60) return null;
 
-    return { uid: claims.sub, email: (claims.email ?? "").toLowerCase(), emailVerified: claims.emailVerified === true };
+    return { uid: claims.sub, email: (claims.email ?? "").toLowerCase(), emailVerified: claims.email_verified === true };
   } catch {
     return null;
   }
