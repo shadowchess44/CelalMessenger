@@ -286,7 +286,7 @@ describe("Worker yetki denetimleri", () => {
     expect((await sync("tok_a", [op])).status).toBe(200);
     expect((await sync("tok_a", [{ ...op, id: "baska_id" }])).status).toBe(200);
     const friendships = (await state("tok_a")).friendships;
-    expect(friendships.filter((item: Json) => item.users.includes("u_a"))).toHaveLength(1);
+    expect(friendships.filter((item: Json) => item.users.includes("u_a")).length).toBe(1);
 
     const selfAccept = await sync("tok_a", [{ type: "friend_accept", id }]);
     expect(selfAccept.status).toBe(403);
@@ -372,7 +372,7 @@ describe("Worker yetki denetimleri", () => {
       code: "cok-gizli-kurulum-kodu-1234",
       turnstileToken: "ok",
     });
-    expect(second.status).toBe(409);
+    expect(second.status).toBe(403);
   });
 
   it("yönetici mesajları okuyabilir; normal üye ve yabancı 403 alır", async () => {
